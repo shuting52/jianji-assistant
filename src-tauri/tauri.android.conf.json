@@ -1,0 +1,8 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "剪辑助手工具",
+  "bundle": {
+    "active": false,
+    "resources": null
+  }
+}
