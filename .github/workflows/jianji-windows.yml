@@ -43,6 +43,9 @@ jobs:
             $enc = [uri]::EscapeDataString($f)
             Invoke-WebRequest "$base/public/fonts/$enc" -OutFile "public/fonts/$f"
           }
+          New-Item -ItemType Directory -Force public/benchmarks | Out-Null
+          Invoke-WebRequest "$base/public/benchmarks/layer-base.mp4" -OutFile "public/benchmarks/layer-base.mp4"
+          Invoke-WebRequest "$base/public/benchmarks/layer-overlay.mp4" -OutFile "public/benchmarks/layer-overlay.mp4"
           Invoke-WebRequest "$base/public/demo-source.mp4" -OutFile "public/demo-source.mp4"
           Invoke-WebRequest "$base/public/editkin-demo-preview.mp4" -OutFile "public/editkin-demo-preview.mp4"
           $icons = @("32x32.png","64x64.png","128x128.png","128x128@2x.png","icon.png","icon.ico","icon.icns","StoreLogo.png","Square30x30Logo.png","Square44x44Logo.png","Square71x71Logo.png","Square89x89Logo.png","Square107x107Logo.png","Square142x142Logo.png","Square150x150Logo.png","Square284x284Logo.png","Square310x310Logo.png")
