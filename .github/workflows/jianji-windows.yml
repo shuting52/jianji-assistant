@@ -22,6 +22,17 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            native/hao-core/target
+            spikes/gpu-compositor/target
+            src-tauri/target
+          key: cargo-${{ hashFiles('src-tauri/Cargo.lock', 'native/hao-core/Cargo.lock', 'spikes/gpu-compositor/Cargo.lock') }}
+          restore-keys: cargo-
+
       - name: 下载字体、演示视频和图标（原仓库公开文件）
         shell: pwsh
         run: |
@@ -97,7 +108,7 @@ jobs:
       - name: 构建 Tauri 原生安装包
         shell: pwsh
         run: |
-          npm install --no-save "@tauri-apps/api@^2.12.0" "@tauri-apps/cli@^2.12.0"
+          npm install --no-save "@tauri-apps/api@~2.12.0" "@tauri-apps/cli@~2.12.0"
           npx tauri build --bundles nsis --features community-desktop --config src-tauri/tauri.jianji.conf.json
 
       - name: 发布安装包到 Release
