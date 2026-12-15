@@ -69,6 +69,7 @@ jobs:
       - name: 构建原生组件（hao-core、GPU 合成器）
         shell: pwsh
         run: |
+          python scripts/generate-jianji-luts.py
           cargo build --release --locked --manifest-path native/hao-core/Cargo.toml
           cargo build --release --locked --manifest-path spikes/gpu-compositor/Cargo.toml
 
