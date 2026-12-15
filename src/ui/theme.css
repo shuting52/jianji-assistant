@@ -1,0 +1,63 @@
+:root,
+:root[data-theme="newyear2027"] {
+  color-scheme: dark;
+  --bg: #4a0a10;
+  --surface: #5c0e14;
+  --surface-1: #66121a;
+  --surface-2: #71161f;
+  --surface-3: #82202a;
+  --ink: #ffe9c4;
+  --soft: #f5d9a8;
+  --muted: #e8c07d;
+  --line: #8e3a2e;
+  --line-strong: #d4af37;
+  --accent: #d4af37;
+  --accent-2: #d4af37;
+  --accent-ink: #4a0a10;
+  --accent-soft: #66121a;
+  --accent-shadow: rgba(0,0,0,.28);
+  --hot: #d4af37;
+  --success: #8fd694;
+  --warning: #ffcf6e;
+  --danger: #ffa08c;
+  --focus-ring: #d4af37;
+  --disabled-bg: #4a0a10;
+  --disabled-ink: #c9a06a;
+  --disabled-line: #a97c50;
+  --preview-bg: #2a0508;
+  --grid: rgba(255,233,196,.05);
+  --shadow: 0 14px 34px rgba(0,0,0,.42);
+}
+
+:root {
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled,
+summary[aria-disabled="true"] {
+  border-color: var(--disabled-line);
+  background-color: var(--disabled-bg);
+  color: var(--disabled-ink);
+  opacity: 1;
+  filter: none;
+  cursor: not-allowed;
+}
+
+.theme-dot.newyear2027 { background: linear-gradient(135deg, #c81e1e 0 55%, #d4af37 55% 100%); border-color: #5c0e14; }

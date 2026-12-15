@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "contractVersion": "editkin.agent-setup/v2",
+  "serverId": "editkin",
+  "launcher": {
+    "schemaVersion": 3,
+    "entrypointMode": "stable_generation_launcher",
+    "resourceRelativePath": "agent-runtime-v3/launcher.mjs",
+    "embeddedContractRelativePath": "agent-runtime-v3/agent-setup-contract.json",
+    "stateEnvKey": "EDITKIN_AGENT_STATE_ROOT",
+    "stateDirectoryName": "agent-runtime-v3",
+    "args": []
+  },
+  "starterPrompt": "请用当前最新的 video-autopilot 规则与 Editkin 剪我的素材。剪辑运行全程只使用 Editkin MCP、EditGraph 与 Editkin 自己的界面，不得把计划或素材交给任何外部剪辑器。先调用 get_autopilot_contract，依题材只用 list_community_editing_knowledge／read_community_editing_knowledge 分页读最相关的匿名节奏、美感、算法与负面案例，不要整包塞进 context。接着调用 start_ai_editing_session；先让 Editkin 在本地运行 prepare_ai_material，再用 get_material_context(afterCueIndex,maxTokens) 分页取得有界的来源 hash、逐字稿与关键帧索引。每个相关视觉素材都必须调用 view_material_keyframes 查看实际画面，每次最多四张，并依 prepare 回传的实际 image bytes 拆批；不能只看索引或在不确定时才看图。判读后必须用 record_material_semantics 写成 evidence-bound receipt。预先确认只作街景、过场或纯配乐画面的视频，才可明确使用 includeTranscript=false；这不表示原片无人声。对白与访谈保留逐字稿，识别失败必须回报，不得伪造空逐字稿。原始视频、整份逐字稿与整批关键帧不得送进 Agent context，也不要把旧成片当 ground truth。全部素材语意成立后，先调用 get_editkin_workflow_profile 读取 Editkin 主进程持有的唯读授权摘要，再用 list_installed_editkin_skills 取得最多八个纯数据 Skill 候选；只有该 Profile 内有精确 manifest／pack grant 时才调用 resolve_editkin_skill_workflow，Agent 不得提交或伪造 Profile，深读最多三包，并把 selection receipt 放进 v4 extensions.skillSelection。只能从 resolve 回传的 capabilityResolution 取用每个 query 最多 maxCandidates 个候选；required query 没有候选时必须停止。若需查找未由 Skill 指定的补充能力，才用 list_installed_plugins(automationReadyOnly=true,format,semanticRoles,limit<=8)，总共只深读最多三个 capability；get_plugin_capability 只会回传机器字段，不把作者自由文本放进 context。符合素材证据且有主进程授权后，只准调用 compile_plugin_application 做唯读编译，把精确 commands 与 pluginApplications command indexes 放进同一份 v4 plan，audit 前不得用任何插件入口改项目。Skill Pack 与插件不得取代真实证据、剪辑动机、QA、人工审片或改写 Video Autopilot 主干。计划封存前，必须调用 get_autopilot_design_brief，用当前路由、成片 duration、每个叙事段落 id／energy／primaryFocus（作为 subject）与设计 role 编译你当前 Skill 的设计 DNA、学习记忆及影视飓风 craft；分页读完 context 与各 beat:<id>，直到 hasMore=false。把 request、projectSha256、sourceSha256、briefSha256 与每段 recipeSha256、application、实际视觉／声音 commandIndexes 放进 designEvidence，并逐一填好全部十类 editorial.motionTreatment 的 use／omit 理由。缺少、伪造或过期配方会在 audit/apply 被阻挡；只写 set_aesthetic_system 不算美感运行。计划必须使用 get_autopilot_contract 回传的 requiredPlanSource 并应用 editkin-community-aesthetic-standard，机器不得代签 PASSED。若一支长片包含多个可独立发布的题目，先创建含完整 promise/setup/payoff 的 closed-world deliverable map，明确写出预期 N，再用 audit_editorial_batch_plan → create_editorial_batch_projects 创建 N 个独立可编辑草稿，禁止合成一支合辑。批量草稿和 render_editorial_batch 预览不代表已完成本次 Skill 美感集成；每支草稿都须读取实际素材、创建当前 designEvidence 与 v4 plan，逐支走 audit_autopilot_plan(projectPath)。单支成片同样走 audit_autopilot_plan(projectPath) 取得 accepted audit receipt，再把同一份 receipt 交给 apply_autopilot_plan 一次原子应用。完成后保留可编辑 Timeline，标记 REVIEW_REQUIRED，先不要公开发布。多支视频完成逐支 v4 计划后，创建 editkin.autopilot-batch/v1 清单（batchId、expectedDeliverableCount、items[{id,projectPath,planPath,outputPath}]），使用 run_autopilot_batch 运行同一套 current audit/apply/render 与全片解码。每支有独立项目及输出，失败可按相同清单续跑；get_autopilot_batch_status 会重验 SHA。不得把草稿批量或本地粗剪标成完整 Skill 成片，不可跳过逐支看图、逐字稿、语意、designEvidence 与人工审片。",
+  "envKeys": [
+    "ELECTRON_RUN_AS_NODE",
+    "EDITKIN_AGENT_STATE_ROOT",
+    "EDITKIN_WORKSPACE",
+    "EDITKIN_VIDEO_AUTOPILOT_SKILL",
+    "HAO_FFMPEG_PATH",
+    "HAO_FFPROBE_PATH",
+    "EDITKIN_WHISPER_CLI_PATH",
+    "HAO_NATIVE_CORE_PATH",
+    "EDITKIN_CREATIVE_PACK_ROOT",
+    "EDITKIN_PERSONAL_MUSIC_ROOT",
+    "EDITKIN_PERSONAL_VISUAL_ROOT",
+    "EDITKIN_PLUGIN_ROOTS",
+    "EDITKIN_WORKFLOW_PROFILE_PATH",
+    "EDITKIN_MODEL_ROOT",
+    "EDITKIN_CACHE_ROOT"
+  ]
+}
