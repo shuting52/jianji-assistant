@@ -1,0 +1,191 @@
+/* 卡密登录页：2027 新年皮肤（深酒红 + 中国红 + 鎏金 + 奶油金） */
+.kami-login {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 62% 40% at 50% 26%, rgba(212,175,55,.24), transparent 62%),
+    linear-gradient(180deg, #5c0e14 0%, #8e1220 52%, #c81e1e 100%);
+  color: #ffe9c4;
+}
+.kami-year {
+  position: absolute;
+  left: 50%;
+  bottom: -0.18em;
+  transform: translateX(-50%);
+  font-size: min(30vw, 340px);
+  font-weight: 900;
+  line-height: 1;
+  color: rgba(212,175,55,.16);
+  pointer-events: none;
+  user-select: none;
+}
+.kami-lanterns {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-around;
+  pointer-events: none;
+}
+.kami-lantern {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 62px;
+  margin-top: 54px;
+  border: 1px solid rgba(212,175,55,.75);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #ff5a3c, #c81e1e 58%, #8e1220);
+  color: #ffe9c4;
+  font-size: 24px;
+  font-weight: 800;
+  box-shadow: 0 12px 30px rgba(0,0,0,.35);
+}
+.kami-lantern::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 2px;
+  height: 54px;
+  background: #d4af37;
+}
+.kami-lantern::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 2px;
+  height: 22px;
+  background: repeating-linear-gradient(180deg, #d4af37 0 4px, transparent 4px 7px);
+}
+.kami-lantern.tall { margin-top: 88px; }
+.kami-card {
+  position: relative;
+  z-index: 1;
+  width: min(420px, calc(100vw - 48px));
+  padding: 34px 34px 26px;
+  border: 1px solid rgba(212,175,55,.65);
+  border-radius: 20px;
+  background: rgba(74,10,16,.82);
+  box-shadow: 0 24px 60px rgba(0,0,0,.45);
+  backdrop-filter: blur(6px);
+  text-align: center;
+}
+.kami-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border: 1px solid #d4af37;
+  border-radius: 16px;
+  background: radial-gradient(circle at 34% 30%, #ff5a3c, #c81e1e 58%, #8e1220);
+  color: #ffe9c4;
+  font-size: 24px;
+}
+.kami-card h1 {
+  margin: 0;
+  font-size: 28px;
+  letter-spacing: .08em;
+  color: #ffe9c4;
+}
+.kami-subtitle { margin: 8px 0 24px; color: #e8c07d; font-size: 13px; letter-spacing: .14em; }
+.kami-field { display: block; text-align: left; }
+.kami-field > span:first-child { display: block; margin-bottom: 8px; color: #f5d9a8; font-size: 13px; font-weight: 700; }
+.kami-input-row { display: flex; gap: 8px; }
+.kami-input-row input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid rgba(212,175,55,.55);
+  border-radius: 12px;
+  background: rgba(42,5,8,.72);
+  color: #ffe9c4;
+  font-size: 15px;
+  letter-spacing: .04em;
+}
+.kami-input-row input::placeholder { color: rgba(232,192,125,.62); }
+.kami-paste {
+  height: 46px;
+  padding: 0 16px;
+  border: 1px solid rgba(212,175,55,.55);
+  border-radius: 12px;
+  background: rgba(113,22,31,.85);
+  color: #ffe9c4;
+  cursor: pointer;
+  font-weight: 700;
+}
+.kami-paste:hover { border-color: #d4af37; color: #fff3d7; }
+.kami-remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 4px;
+  color: #f5d9a8;
+  font-size: 13px;
+  cursor: pointer;
+}
+.kami-remember input { width: 16px; height: 16px; accent-color: #d4af37; }
+.kami-error {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(255,160,140,.65);
+  border-radius: 10px;
+  background: rgba(200,30,30,.22);
+  color: #ffd9cf;
+  font-size: 13px;
+  text-align: left;
+}
+.kami-submit {
+  width: 100%;
+  height: 48px;
+  margin-top: 20px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #e8c96a, #d4af37);
+  color: #4a0a10;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: .3em;
+  text-indent: .3em;
+  cursor: pointer;
+}
+.kami-submit:hover:not(:disabled) { filter: brightness(1.06); }
+.kami-submit:disabled { opacity: .65; cursor: wait; }
+.kami-machine { margin: 18px 0 0; color: #e8c07d; font-size: 12px; }
+.kami-hint { margin: 8px 0 0; color: rgba(245,217,168,.72); font-size: 12px; line-height: 1.6; }
+
+/* 登录后右下角授权状态 */
+.kami-badge {
+  position: fixed;
+  right: 14px;
+  bottom: 40px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px 7px 14px;
+  border: 1px solid rgba(212,175,55,.6);
+  border-radius: 999px;
+  background: rgba(74,10,16,.88);
+  color: #ffe9c4;
+  font-size: 12px;
+  box-shadow: 0 10px 26px rgba(0,0,0,.4);
+}
+.kami-badge button {
+  padding: 4px 10px;
+  border: 1px solid rgba(212,175,55,.55);
+  border-radius: 999px;
+  background: transparent;
+  color: #e8c07d;
+  cursor: pointer;
+  font-size: 12px;
+}
+.kami-badge button:hover { color: #ffe9c4; border-color: #d4af37; }
