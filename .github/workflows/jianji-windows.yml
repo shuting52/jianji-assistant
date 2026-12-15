@@ -106,6 +106,14 @@ jobs:
           Copy-Item public/fonts/* staged-resources/font-packs/editkin-open-fonts/
           Copy-Item -Recurse public/color/aces2 staged-resources/color/aces2
           Copy-Item -Recurse plugins/* staged-resources/plugins/
+          New-Item -ItemType Directory -Force vendor/node/win32-x64, vendor/ffmpeg/win32-x64, vendor/whisper/win32-x64, native/bin/win32-x64 | Out-Null
+          Copy-Item vendor/node/node.exe, vendor/node/NODE-LICENSE.txt vendor/node/win32-x64/
+          '{"name":"node","version":"22.14.0","platform":"win32-x64"}' | Set-Content vendor/node/win32-x64/manifest.json
+          Copy-Item vendor/ffmpeg/ffmpeg.exe, vendor/ffmpeg/ffprobe.exe, vendor/ffmpeg/FFMPEG-LICENSE.txt vendor/ffmpeg/win32-x64/
+          Copy-Item vendor/whisper/* vendor/whisper/win32-x64/
+          '{"name":"whisper.cpp","platform":"win32-x64"}' | Set-Content vendor/whisper/win32-x64/manifest.json
+          Copy-Item native/hao-core/target/release/hao-core.exe native/bin/win32-x64/
+          Copy-Item spikes/gpu-compositor/target/release/editkin-gpu-compositor.exe native/bin/win32-x64/
           Get-ChildItem staged-resources -Recurse -File | Measure-Object -Property Length -Sum
 
       - name: 构建 Tauri 原生安装包
