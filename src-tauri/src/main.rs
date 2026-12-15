@@ -502,7 +502,7 @@ fn runtime_paths(app: &AppHandle) -> Result<RuntimePaths, String> {
         )
     };
     fs::create_dir_all(&personal_visual_root)
-        .map_err(|error| format!("無法建立使用者個人視覺素材資料夾：{error}"))?;
+        .map_err(|error| format!("无法创建用户个人视觉素材文件夹：{error}"))?;
     let node_name = platform_executable("node");
     let ffmpeg_name = platform_executable("ffmpeg");
     let ffprobe_name = platform_executable("ffprobe");
@@ -513,7 +513,7 @@ fn runtime_paths(app: &AppHandle) -> Result<RuntimePaths, String> {
     let bundled_plugin_root = from_env("EDITKIN_PLUGIN_ROOT", plugin_root);
     let user_plugin_root = application_data_root(app)?.join("plugins");
     fs::create_dir_all(&user_plugin_root)
-        .map_err(|error| format!("無法建立使用者外掛資料夾：{error}"))?;
+        .map_err(|error| format!("无法创建用户插件文件夹：{error}"))?;
     let model_root = application_data_root(app)?.join("models");
     #[cfg(feature = "auto-roto-research")]
     let auto_roto_external_research_enabled = external_auto_roto_research_enabled();
@@ -746,18 +746,18 @@ fn bounded_color_asset_relative_path(relative_path: &str) -> Result<PathBuf, Str
         || relative_path.contains('\\')
         || !relative_path.is_ascii()
     {
-        return Err("色彩資產路徑不合法".into());
+        return Err("色彩资产路径不合法".into());
     }
     let (directory, file_name) = relative_path
         .split_once('/')
-        .ok_or("色彩資產不在允許清單")?;
+        .ok_or("色彩资产不在允许清单")?;
     if file_name.is_empty()
         || file_name.contains('/')
         || !file_name.bytes().all(|value| {
             value.is_ascii_lowercase() || value.is_ascii_digit() || b"_- .".contains(&value)
         })
     {
-        return Err("色彩資產檔名不合法".into());
+        return Err("色彩资产文件名不合法".into());
     }
     let valid = match directory {
         "gpu" => file_name.ends_with(".json"),
@@ -765,7 +765,7 @@ fn bounded_color_asset_relative_path(relative_path: &str) -> Result<PathBuf, Str
         _ => false,
     };
     if !valid || file_name.contains(' ') || file_name.starts_with('.') || file_name.contains("..") {
-        return Err("色彩資產不在允許清單".into());
+        return Err("色彩资产不在允许清单".into());
     }
     Ok(PathBuf::from(directory).join(file_name))
 }
@@ -776,11 +776,11 @@ fn read_color_asset(app: AppHandle, relative_path: String) -> Result<String, Str
     let relative = bounded_color_asset_relative_path(&relative_path)?;
     let runtime = runtime_paths(&app)?;
     let target = runtime.color_root.join(relative);
-    let metadata = fs::metadata(&target).map_err(|error| format!("找不到內建色彩資產：{error}"))?;
+    let metadata = fs::metadata(&target).map_err(|error| format!("找不到内置色彩资产：{error}"))?;
     if !metadata.is_file() || metadata.len() == 0 || metadata.len() > MAX_COLOR_ASSET_BYTES {
-        return Err("色彩資產超出安全大小".into());
+        return Err("色彩资产超出安全大小".into());
     }
-    fs::read_to_string(target).map_err(|error| format!("無法讀取內建色彩資產：{error}"))
+    fs::read_to_string(target).map_err(|error| format!("无法读取内置色彩资产：{error}"))
 }
 
 fn integration_state_root() -> Option<PathBuf> {
@@ -862,7 +862,7 @@ fn application_cache_root(app: &AppHandle) -> Result<PathBuf, String> {
 fn joined_plugin_roots(runtime: &RuntimePaths) -> Result<PathBuf, String> {
     env::join_paths(runtime.plugin_roots.iter())
         .map(PathBuf::from)
-        .map_err(|error| format!("無法組合外掛搜尋路徑：{error}"))
+        .map_err(|error| format!("无法组合插件搜索路径：{error}"))
 }
 
 fn service_request_value(runtime: &RuntimePaths, command: &str, payload: Value) -> Value {
@@ -938,7 +938,7 @@ fn service_request(
         Err(envelope
             .get("error")
             .and_then(Value::as_str)
-            .unwrap_or("Editkin service 失敗")
+            .unwrap_or("Editkin service 失败")
             .to_string())
     }
 }
@@ -1002,9 +1002,9 @@ fn load_batch_session(app: &AppHandle) -> Result<Option<BatchSession>, String> {
         return Ok(None);
     };
     let mut session: BatchSession =
-        serde_json::from_value(value).map_err(|error| format!("批次工作紀錄損壞：{error}"))?;
+        serde_json::from_value(value).map_err(|error| format!("批量工作纪录损坏：{error}"))?;
     if session.schema_version != 1 || session.id.is_empty() || session.jobs.is_empty() {
-        return Err("批次工作紀錄格式不合法".into());
+        return Err("批量工作纪录格式不合法".into());
     }
     if !valid_editorial_profile(&session.editorial_profile) {
         session.editorial_profile = default_editorial_profile();
@@ -1013,7 +1013,7 @@ fn load_batch_session(app: &AppHandle) -> Result<Option<BatchSession>, String> {
     for job in &mut session.jobs {
         if job.status == "running" {
             job.status = "queued".into();
-            job.error = Some("上次執行中斷，已排回佇列等待重試".into());
+            job.error = Some("上次运行中断，已排回队列等待重试".into());
             recovered = true;
         }
     }
@@ -1111,7 +1111,7 @@ fn write_private_json_atomic(path: &Path, value: &Value) -> Result<(), String> {
 }
 
 fn validate_update_transaction(value: &Value) -> Result<(), String> {
-    let object = value.as_object().ok_or("更新 transaction 不是物件")?;
+    let object = value.as_object().ok_or("更新 transaction 不是对象")?;
     let status = object.get("status").and_then(Value::as_str).unwrap_or("");
     let string_fields_valid = ["fromVersion", "toVersion", "stagedArtifact", "createdAt"]
         .iter()
@@ -1220,7 +1220,7 @@ fn spawn_installer(path: &Path) -> Result<(), String> {
         .creation_flags(0x08000008)
         .spawn()
         .map(|_| ())
-        .map_err(|error| format!("無法啟動更新 installer：{error}"))
+        .map_err(|error| format!("无法启动更新 installer：{error}"))
 }
 
 fn begin_update_launch(app: &AppHandle) -> Result<bool, String> {
@@ -1307,7 +1307,7 @@ fn verify_authenticode(
     expected_sha256: &str,
 ) -> Result<(), String> {
     if !cfg!(windows) {
-        return Err("Authenticode 驗證目前只支援 Windows".into());
+        return Err("Authenticode 验证目前只支持 Windows".into());
     }
     let script = "$s=Get-AuthenticodeSignature -LiteralPath $env:EDITKIN_SIGNATURE_TARGET; $c=$s.SignerCertificate; $sha=if($c){[BitConverter]::ToString($c.GetCertHash([Security.Cryptography.HashAlgorithmName]::SHA256)).Replace('-','').ToLowerInvariant()}else{''}; [pscustomobject]@{Status=[string]$s.Status;Subject=[string]$c.Subject;CertificateSha256=$sha} | ConvertTo-Json -Compress";
     let output = Command::new("powershell.exe")
@@ -1321,12 +1321,12 @@ fn verify_authenticode(
         .map_err(|error| error.to_string())?;
     if !output.status.success() {
         return Err(format!(
-            "Authenticode 驗證失敗：{}",
+            "Authenticode 验证失败：{}",
             String::from_utf8_lossy(&output.stderr)
         ));
     }
     let signature: Value = serde_json::from_slice(&output.stdout)
-        .map_err(|error| format!("Authenticode 回應無法解析：{error}"))?;
+        .map_err(|error| format!("Authenticode 回应无法解析：{error}"))?;
     let status = signature
         .get("Status")
         .and_then(Value::as_str)
@@ -1345,7 +1345,7 @@ fn verify_authenticode(
         Ok(())
     } else {
         Err(format!(
-            "Authenticode 身分不符合：{status} / {subject} / {sha256}"
+            "Authenticode 身份不符合：{status} / {subject} / {sha256}"
         ))
     }
 }
@@ -1360,15 +1360,15 @@ struct UpdatePublisherPin {
 /// Returns the pinned publisher, or None when this build ships no update channel (every field null).
 fn parse_update_publisher_pin(document: &str) -> Result<Option<UpdatePublisherPin>, String> {
     let value: Value = serde_json::from_str(document)
-        .map_err(|error| format!("更新發布者釘選無法解析：{error}"))?;
-    let object = value.as_object().ok_or("更新發布者釘選不是物件")?;
+        .map_err(|error| format!("更新发布者钉选无法解析：{error}"))?;
+    let object = value.as_object().ok_or("更新发布者钉选不是对象")?;
     let mut keys = object.keys().map(String::as_str).collect::<Vec<_>>();
     keys.sort_unstable();
     if keys != ["manifestUrl", "schema", "signatureSha256", "signatureSubject"] {
-        return Err("更新發布者釘選欄位不是封閉集合".into());
+        return Err("更新发布者钉选字段不是封闭集合".into());
     }
     if object["schema"].as_str() != Some("editkin.update-publisher-pin/v1") {
-        return Err("更新發布者釘選 schema 不支援".into());
+        return Err("更新发布者钉选 schema 不支持".into());
     }
     let (manifest_url, subject, sha256) = (
         &object["manifestUrl"],
@@ -1381,21 +1381,21 @@ fn parse_update_publisher_pin(document: &str) -> Result<Option<UpdatePublisherPi
     let (Some(manifest_url), Some(subject), Some(sha256)) =
         (manifest_url.as_str(), subject.as_str(), sha256.as_str())
     else {
-        return Err("更新發布者釘選必須同時設定 manifestUrl、signatureSubject 與 signatureSha256，或全部為 null".into());
+        return Err("更新发布者钉选必须同时设置 manifestUrl、signatureSubject 与 signatureSha256，或全部为 null".into());
     };
     let subject = subject.trim();
     if subject.is_empty() || subject.len() > 1024 || subject.chars().any(char::is_control) {
-        return Err("更新發布者釘選 signatureSubject 不合法".into());
+        return Err("更新发布者钉选 signatureSubject 不合法".into());
     }
     if !lower_sha256(Some(sha256)) {
-        return Err("更新發布者釘選 signatureSha256 必須是小寫 SHA-256".into());
+        return Err("更新发布者钉选 signatureSha256 必须是小写 SHA-256".into());
     }
     if !manifest_url.starts_with("https://")
         || manifest_url
             .chars()
             .any(|character| character.is_control() || character.is_whitespace() || character == '#')
     {
-        return Err("更新發布者釘選 manifestUrl 必須是無 fragment 的 HTTPS URL".into());
+        return Err("更新发布者钉选 manifestUrl 必须是无 fragment 的 HTTPS URL".into());
     }
     Ok(Some(UpdatePublisherPin {
         manifest_url: manifest_url.into(),
@@ -1433,24 +1433,24 @@ fn verify_staged_installer(
     sha256: &str,
 ) -> Result<(), String> {
     if size == 0 || !lower_sha256(Some(sha256)) {
-        return Err("已暫存更新的身分不合法".into());
+        return Err("已暂存更新的身份不合法".into());
     }
     let directory = update_root.join(format!("sha256-{sha256}"));
     let installer = directory.join("installer.exe");
     if !same_update_path(Path::new(artifact), &installer) {
-        return Err("更新檔路徑不符合已驗證的快取身分".into());
+        return Err("更新档路径不符合已验证的缓存身份".into());
     }
     for component in [update_root, directory.as_path(), installer.as_path()] {
         let metadata = fs::symlink_metadata(component)
-            .map_err(|error| format!("更新快取無法檢查：{error}"))?;
+            .map_err(|error| format!("更新缓存无法检查：{error}"))?;
         if metadata.file_type().is_symlink() {
-            return Err("更新快取拒絕 symlink／junction".into());
+            return Err("更新缓存拒绝 symlink／junction".into());
         }
     }
     let (actual, total, _) = bounded_file_sha256(&installer, size)
-        .map_err(|error| format!("已暫存的更新檔無法驗證：{error}"))?;
+        .map_err(|error| format!("已暂存的更新档无法验证：{error}"))?;
     if total != size || actual != sha256 {
-        return Err("已暫存的更新檔大小或 SHA-256 不符，拒絕啟動".into());
+        return Err("已暂存的更新档大小或 SHA-256 不符，拒绝启动".into());
     }
     Ok(())
 }
@@ -1460,7 +1460,7 @@ fn verify_staged_installer(
 fn launch_verified_rollback_installer(previous: &Path) -> bool {
     let launched = parse_update_publisher_pin(UPDATE_PUBLISHER_PIN).and_then(|pin| {
         let pin = pin.ok_or_else(|| {
-            String::from("此版本沒有內建釘選的發布者 Authenticode 身分，拒絕執行 rollback installer")
+            String::from("此版本没有内置钉选的发布者 Authenticode 身份，拒绝运行 rollback installer")
         })?;
         verify_authenticode(
             &previous.to_string_lossy(),
@@ -1479,7 +1479,7 @@ fn string_field<'a>(value: &'a Value, field: &str) -> Result<&'a str, String> {
     value
         .get(field)
         .and_then(Value::as_str)
-        .ok_or_else(|| format!("缺少欄位：{field}"))
+        .ok_or_else(|| format!("缺少字段：{field}"))
 }
 
 /// UNC (`\\host\share`), `\\?\UNC\` and device (`\\.\`, `\\?\Volume{..}`) paths
@@ -1500,11 +1500,11 @@ fn is_windows_network_path(path: &str) -> bool {
 fn allow_path(app: &AppHandle, path: &str) -> Result<(), String> {
     let candidate = Path::new(path);
     if !candidate.is_absolute() {
-        return Err(format!("媒體路徑不是 absolute path：{path}"));
+        return Err(format!("媒体路径不是 absolute path：{path}"));
     }
     if cfg!(windows) && is_windows_network_path(path) {
         return Err(format!(
-            "拒絕網路共用或裝置路徑作為媒體來源，請先複製到本機磁碟：{path}"
+            "拒绝网络共用或设备路径作为媒体来源，请先拷贝到本机磁盘：{path}"
         ));
     }
     app.asset_protocol_scope()
@@ -1741,7 +1741,7 @@ fn sha256_hex(hasher: Sha256) -> String {
 fn bounded_file_sha256(path: &Path, max_bytes: u64) -> Result<(String, u64, [u8; 8]), String> {
     let before = fs::metadata(path).map_err(|error| error.to_string())?;
     if !before.is_file() || before.len() == 0 || before.len() > max_bytes {
-        return Err("Auto Roto artifact 檔案大小超出安全 envelope".into());
+        return Err("Auto Roto artifact 文件大小超出安全 envelope".into());
     }
     let mut file = fs::File::open(path).map_err(|error| error.to_string())?;
     let mut hasher = Sha256::new();
@@ -1760,7 +1760,7 @@ fn bounded_file_sha256(path: &Path, max_bytes: u64) -> Result<(String, u64, [u8;
             .checked_add(read as u64)
             .ok_or("Auto Roto artifact byte count overflow")?;
         if total > max_bytes {
-            return Err("Auto Roto artifact 檔案大小超出安全 envelope".into());
+            return Err("Auto Roto artifact 文件大小超出安全 envelope".into());
         }
         hasher.update(&buffer[..read]);
     }
@@ -1769,7 +1769,7 @@ fn bounded_file_sha256(path: &Path, max_bytes: u64) -> Result<(String, u64, [u8;
         || after.len() != before.len()
         || after.modified().ok() != before.modified().ok()
     {
-        return Err("Auto Roto artifact 在驗證期間發生變更".into());
+        return Err("Auto Roto artifact 在验证期间发生变更".into());
     }
     Ok((sha256_hex(hasher), total, prefix))
 }
@@ -1792,7 +1792,7 @@ fn verify_product_auto_roto_payload_hashes(
         .map_err(|error| format!("Auto Roto product manifest 不是合法 JSON：{error}"))?;
     let object = manifest
         .as_object()
-        .ok_or("Auto Roto product manifest 不是物件")?;
+        .ok_or("Auto Roto product manifest 不是对象")?;
     if !exact_json_object_keys(
         object,
         &[
@@ -1816,7 +1816,7 @@ fn verify_product_auto_roto_payload_hashes(
             "routeReceipt",
         ],
     ) {
-        return Err("Auto Roto product manifest 欄位不符合封閉式 v2 contract".into());
+        return Err("Auto Roto product manifest 字段不符合封闭式 v2 contract".into());
     }
     verify_product_auto_roto_identity(&manifest)?;
     for field in [
@@ -1838,7 +1838,7 @@ fn verify_product_auto_roto_payload_hashes(
     ] {
         if manifest.get(field) != receipt.get(field) {
             return Err(format!(
-                "Auto Roto product manifest 與產品 receipt 欄位不一致：{field}"
+                "Auto Roto product manifest 与产品 receipt 字段不一致：{field}"
             ));
         }
     }
@@ -1886,7 +1886,7 @@ fn verify_product_auto_roto_payload_hashes(
     for (index, frame) in frames.iter().enumerate() {
         let frame_object = frame
             .as_object()
-            .ok_or("Auto Roto frame receipt 不是物件")?;
+            .ok_or("Auto Roto frame receipt 不是对象")?;
         if !exact_json_object_keys(
             frame_object,
             &[
@@ -1913,7 +1913,7 @@ fn verify_product_auto_roto_payload_hashes(
                 .map_err(|_| "Auto Roto frame chunk overflow")?;
             sequence_file
                 .read_exact(&mut buffer[..chunk])
-                .map_err(|_| "Auto Roto matte sequence 提前結束")?;
+                .map_err(|_| "Auto Roto matte sequence 提前结束")?;
             frame_hasher.update(&buffer[..chunk]);
             sequence_hasher.update(&buffer[..chunk]);
             remaining -= chunk as u64;
@@ -1921,7 +1921,7 @@ fn verify_product_auto_roto_payload_hashes(
         if frame.get("alphaFrameSha256").and_then(Value::as_str)
             != Some(sha256_hex(frame_hasher).as_str())
         {
-            return Err(format!("Auto Roto frame {index} alpha receipt 驗證失敗"));
+            return Err(format!("Auto Roto frame {index} alpha receipt 验证失败"));
         }
     }
     let mut trailing = [0_u8; 1];
@@ -1932,7 +1932,7 @@ fn verify_product_auto_roto_payload_hashes(
         || manifest.get("sequenceSha256").and_then(Value::as_str)
             != Some(sha256_hex(sequence_hasher).as_str())
     {
-        return Err("Auto Roto matte sequence SHA-256 驗證失敗".into());
+        return Err("Auto Roto matte sequence SHA-256 验证失败".into());
     }
     let mut preview_total = 0_u64;
     for (index, path) in frame_paths.iter().enumerate() {
@@ -1945,7 +1945,7 @@ fn verify_product_auto_roto_payload_hashes(
             || prefix != [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]
             || frames[index].get("previewSha256").and_then(Value::as_str) != Some(digest.as_str())
         {
-            return Err(format!("Auto Roto frame {index} preview receipt 驗證失敗"));
+            return Err(format!("Auto Roto frame {index} preview receipt 验证失败"));
         }
     }
     Ok(())
@@ -1963,7 +1963,7 @@ fn verify_product_auto_roto_preview_inventory(
         || expected_frame_count > PRODUCT_AUTO_ROTO_MAX_FRAMES
         || frame_paths.len() != expected_frame_count
     {
-        return Err("Auto Roto preview inventory 數量不合法".into());
+        return Err("Auto Roto preview inventory 数量不合法".into());
     }
     let cache_root = application_cache_root(app)?.join("media-cache");
     let product_root = cache_root.join("auto-roto-product");
@@ -1980,11 +1980,11 @@ fn verify_product_auto_roto_preview_inventory(
         || manifest != artifact_root.join("matte-manifest.json")
         || sequence != artifact_root.join("matte-sequence.alpha8")
     {
-        return Err("Auto Roto preview 路徑不符合內容定址 layout".into());
+        return Err("Auto Roto preview 路径不符合内容寻址 layout".into());
     }
     for (index, path) in frame_paths.iter().enumerate() {
         if PathBuf::from(path) != artifact_root.join(format!("frame-{index:06}.png")) {
-            return Err("Auto Roto preview frame 離開封閉 inventory".into());
+            return Err("Auto Roto preview frame 离开封闭 inventory".into());
         }
     }
     let lexical_paths = std::iter::once(cache_root.as_path())
@@ -2004,7 +2004,7 @@ fn verify_product_auto_roto_preview_inventory(
     let canonical_artifact_root =
         fs::canonicalize(artifact_root).map_err(|error| error.to_string())?;
     if canonical_artifact_root.parent() != Some(canonical_product_root.as_path()) {
-        return Err("Auto Roto preview realpath 離開 product cache boundary".into());
+        return Err("Auto Roto preview realpath 离开 product cache boundary".into());
     }
     for path in std::iter::once(manifest.as_path())
         .chain(std::iter::once(sequence.as_path()))
@@ -2036,7 +2036,7 @@ fn verify_product_auto_roto_preview_inventory(
                     .map_err(|error| error.to_string())?
                     .is_file()
             {
-                return Err("Auto Roto artifact root 含不支援的檔案型態".into());
+                return Err("Auto Roto artifact root 含不支持的文件型态".into());
             }
             entry
                 .file_name()
@@ -2045,7 +2045,7 @@ fn verify_product_auto_roto_preview_inventory(
         })
         .collect::<Result<_, String>>()?;
     if observed != expected {
-        return Err("Auto Roto artifact root 含未證明的額外檔案".into());
+        return Err("Auto Roto artifact root 含未证明的额外文件".into());
     }
     verify_product_auto_roto_payload_hashes(receipt, &manifest, &sequence, frame_paths)?;
     Ok(frame_paths.to_vec())
@@ -2055,7 +2055,7 @@ fn product_auto_roto_result_preview_paths(
     app: &AppHandle,
     result: &Value,
 ) -> Result<Vec<String>, String> {
-    let result_object = result.as_object().ok_or("Auto Roto result 不是物件")?;
+    let result_object = result.as_object().ok_or("Auto Roto result 不是对象")?;
     if !exact_json_object_keys(
         result_object,
         &[
@@ -2083,7 +2083,7 @@ fn product_auto_roto_result_preview_paths(
             "cacheHit",
         ],
     ) {
-        return Err("Auto Roto result 欄位不符合封閉式產品 contract".into());
+        return Err("Auto Roto result 字段不符合封闭式产品 contract".into());
     }
     verify_product_auto_roto_identity(result)?;
     let manifest = string_field(result, "manifestPath")?;
@@ -2121,7 +2121,7 @@ fn product_auto_roto_time_invalidated(sequence: &Value) -> Result<bool, String> 
         {
             Ok(true)
         }
-        Some(_) => Err("Auto Roto 時域失效原因不合法，或缺少 stale=true".into()),
+        Some(_) => Err("Auto Roto 时域失效原因不合法，或缺少 stale=true".into()),
     }
 }
 
@@ -2156,7 +2156,7 @@ fn collect_product_auto_roto_preview_paths(
                     };
                     let sequence_object = sequence
                         .as_object()
-                        .ok_or("Auto Roto EditGraph matteSequence 不是物件")?;
+                        .ok_or("Auto Roto EditGraph matteSequence 不是对象")?;
                     if !json_object_keys_allowed(
                         sequence_object,
                         &[
@@ -2183,7 +2183,7 @@ fn collect_product_auto_roto_preview_paths(
                             "qualityState",
                         ],
                     ) {
-                        return Err("Auto Roto EditGraph matteSequence 含未允許的產品欄位".into());
+                        return Err("Auto Roto EditGraph matteSequence 含未允许的产品字段".into());
                     }
                     let time_invalidated = product_auto_roto_time_invalidated(sequence)?;
                     verify_product_auto_roto_identity(sequence)?;
@@ -2204,7 +2204,7 @@ fn collect_product_auto_roto_preview_paths(
                         .collect::<Option<Vec<_>>>()
                         .map(|paths| paths.into_iter().map(str::to_string).collect::<Vec<_>>());
                     let frame_paths =
-                        frame_paths.ok_or("Auto Roto EditGraph frameArtifactUris 含非字串路徑")?;
+                        frame_paths.ok_or("Auto Roto EditGraph frameArtifactUris 含非字符串路径")?;
                     let paths = verify_product_auto_roto_preview_inventory(
                         app,
                         sequence,
@@ -2397,9 +2397,9 @@ mod runtime_original_projection_tests {
 #[tauri::command]
 async fn pick_media(app: AppHandle) -> Result<Vec<PickedMedia>, String> {
     let selected = FileDialog::new()
-        .set_title("匯入影片、聲音或圖片")
+        .set_title("导入视频、声音或图片")
         .add_filter(
-            "媒體素材",
+            "媒体素材",
             &[
                 "mp4", "mov", "mkv", "webm", "m4v", "mp3", "wav", "m4a", "aac", "flac", "png",
                 "jpg", "jpeg", "webp", "exr", "json",
@@ -2453,10 +2453,10 @@ async fn import_media_paths(
     for raw in paths {
         let path = PathBuf::from(raw);
         if !path.is_absolute() || !path.is_file() {
-            return Err("拖入項目不是可讀取的媒體檔案".into());
+            return Err("拖入项目不是可读取的媒体文件".into());
         }
         if !supported_media_path(&path) {
-            return Err(format!("不支援的媒體格式：{}", path.display()));
+            return Err(format!("不支持的媒体格式：{}", path.display()));
         }
         selected.push(path);
     }
@@ -2477,7 +2477,7 @@ async fn import_media_path_bufs(
     let probes = call_service(app, "inspect_media_batch", json!({ "paths": path_strings })).await?;
     let probes = probes
         .as_array()
-        .ok_or("inspect_media_batch 回應不是陣列")?;
+        .ok_or("inspect_media_batch 回应不是数组")?;
     let timestamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|error| error.to_string())?
@@ -2487,7 +2487,7 @@ async fn import_media_path_bufs(
         let path_string = path.to_string_lossy().to_string();
         allow_path(app, &path_string)?;
         let (kind, interpretation, alpha_mode) = imported_media_defaults(path);
-        let probe = probes.get(index).ok_or("inspect_media_batch 長度不符")?;
+        let probe = probes.get(index).ok_or("inspect_media_batch 长度不符")?;
         let image_sequence = probe.get("imageSequence").filter(|value| !value.is_null());
         let duration = if image_sequence.is_some() {
             probe.get("duration").and_then(Value::as_f64).unwrap_or(0.0)
@@ -2545,18 +2545,18 @@ async fn pick_batch_media(
     editorial_profile: String,
 ) -> Result<Value, String> {
     if !valid_editorial_profile(&editorial_profile) {
-        return Err("未知的剪輯類型".into());
+        return Err("未知的剪辑类型".into());
     }
     let selected = FileDialog::new()
-        .set_title("選取要批量自動剪輯的新影片")
-        .add_filter("影片素材", &["mp4", "mov", "mkv", "webm", "m4v"])
+        .set_title("选取要批量自动剪辑的新视频")
+        .add_filter("视频素材", &["mp4", "mov", "mkv", "webm", "m4v"])
         .pick_files()
         .unwrap_or_default();
     if selected.is_empty() {
         return Ok(json!({ "canceled": true }));
     }
     let Some(output_root) = FileDialog::new()
-        .set_title("選擇批量成片與可編輯專案的儲存資料夾")
+        .set_title("选择批量成片与可编辑项目的保存文件夹")
         .pick_folder()
     else {
         return Ok(json!({ "canceled": true }));
@@ -2573,16 +2573,16 @@ async fn pick_batch_media(
     .await?;
     let probes = probes
         .as_array()
-        .ok_or("inspect_media_batch 回應不是陣列")?;
+        .ok_or("inspect_media_batch 回应不是数组")?;
     if probes.len() != selected.len() {
-        return Err("inspect_media_batch 長度不符".into());
+        return Err("inspect_media_batch 长度不符".into());
     }
     for (index, probe) in probes.iter().enumerate() {
         if probe.get("hasVideo").and_then(Value::as_bool) != Some(true)
             || probe.get("duration").and_then(Value::as_f64).unwrap_or(0.0) <= 0.0
         {
             return Err(format!(
-                "{} 不是可解碼的影片，批次尚未開始",
+                "{} 不是可解码的视频，批量尚未开始",
                 selected[index].to_string_lossy()
             ));
         }
@@ -2598,7 +2598,7 @@ async fn pick_batch_media(
             source_name: path
                 .file_name()
                 .and_then(|name| name.to_str())
-                .unwrap_or("新影片")
+                .unwrap_or("新视频")
                 .to_string(),
             status: "queued".into(),
             project_path: None,
@@ -2655,15 +2655,15 @@ async fn run_batch_auto_edit_item(
         if current.is_none() {
             *current = load_batch_session(&app)?;
         }
-        let session = current.as_mut().ok_or("找不到批次工作")?;
+        let session = current.as_mut().ok_or("找不到批量工作")?;
         if session.id != session_id {
-            return Err("批次 session 身分不一致".into());
+            return Err("批量 session 身份不一致".into());
         }
         let job = session
             .jobs
             .iter_mut()
             .find(|job| job.id == job_id)
-            .ok_or("找不到批次項目")?;
+            .ok_or("找不到批量项目")?;
         if job.status == "completed" {
             return Ok(json!({ "session": session }));
         }
@@ -2696,15 +2696,15 @@ async fn run_batch_auto_edit_item(
         .batch_session
         .lock()
         .map_err(|_| "batch session lock poisoned")?;
-    let session = current.as_mut().ok_or("批次工作在執行期間遺失")?;
+    let session = current.as_mut().ok_or("批量工作在运行期间遗失")?;
     if session.id != session_id {
-        return Err("批次 session 在執行期間遭替換".into());
+        return Err("批量 session 在运行期间遭替换".into());
     }
     let job = session
         .jobs
         .iter_mut()
         .find(|job| job.id == job_id)
-        .ok_or("批次項目在執行期間遺失")?;
+        .ok_or("批量项目在运行期间遗失")?;
     match service_result {
         Ok(result) => {
             job.status = result
@@ -2765,24 +2765,24 @@ async fn open_batch_project(
         if current.is_none() {
             *current = load_batch_session(&app)?;
         }
-        let session = current.as_ref().ok_or("找不到批次工作")?;
+        let session = current.as_ref().ok_or("找不到批量工作")?;
         if session.id != session_id {
-            return Err("批次 session 身分不一致".into());
+            return Err("批量 session 身份不一致".into());
         }
         let job = session
             .jobs
             .iter()
             .find(|job| job.id == job_id)
-            .ok_or("找不到批次項目")?;
+            .ok_or("找不到批量项目")?;
         job.project_path
             .clone()
-            .ok_or("這個批次項目尚未產生可編輯專案")?
+            .ok_or("这个批量项目尚未产生可编辑项目")?
     };
     let project = call_service(&app, "read_project", json!({ "path": project_path })).await?;
     let assets = project
         .get("assets")
         .and_then(Value::as_array)
-        .ok_or("專案缺少 assets")?;
+        .ok_or("项目缺少 assets")?;
     let runtime_paths = collect_runtime_paths_async(&app, assets).await?;
     let matte_preview_paths = collect_product_auto_roto_preview_paths(&app, &project)?;
     Ok(json!({
@@ -2832,7 +2832,7 @@ async fn save_workflow_profile(app: AppHandle, profile: Value) -> Result<Value, 
 fn open_plugin_folder(app: AppHandle) -> Result<Value, String> {
     let runtime = runtime_paths(&app)?;
     fs::create_dir_all(&runtime.user_plugin_root)
-        .map_err(|error| format!("無法建立使用者外掛資料夾：{error}"))?;
+        .map_err(|error| format!("无法创建用户插件文件夹：{error}"))?;
     if integration_state_root().is_some() {
         return Ok(json!({ "path": runtime.user_plugin_root, "opened": false }));
     }
@@ -2846,7 +2846,7 @@ fn open_plugin_folder(app: AppHandle) -> Result<Value, String> {
     Command::new(program)
         .arg(&runtime.user_plugin_root)
         .spawn()
-        .map_err(|error| format!("無法開啟使用者外掛資料夾：{error}"))?;
+        .map_err(|error| format!("无法打开用户插件文件夹：{error}"))?;
     Ok(json!({ "path": runtime.user_plugin_root, "opened": true }))
 }
 
@@ -2945,14 +2945,14 @@ async fn preview_creative_asset(
             let cancel = previews.cancel_token();
             let envelope = services.request_preview(&runtime.node, &runtime.service, request, &cancel)?;
             if previews.is_shutdown() {
-                return Err("素材預覽已取消，程式正在關閉".into());
+                return Err("素材预览已取消，程序正在关闭".into());
             }
             if envelope.get("ok").and_then(Value::as_bool) != Some(true) {
                 return Err(envelope.get("error").and_then(Value::as_str)
-                    .unwrap_or("素材預覽 service 失敗").chars().take(4096).collect::<String>());
+                    .unwrap_or("素材预览 service 失败").chars().take(4096).collect::<String>());
             }
             envelope.get("result").filter(|value| value.is_object()).cloned()
-                .ok_or_else(|| "素材預覽 service 缺少有效 result".into())
+                .ok_or_else(|| "素材预览 service 缺少有效 result".into())
         })
     })
     .await
@@ -3080,9 +3080,9 @@ fn copy_auto_roto_pack_tree(
     target: &Path,
     stats: &mut PackCopyStats,
 ) -> Result<(), String> {
-    fs::create_dir_all(target).map_err(|error| format!("無法建立 Auto Roto staging：{error}"))?;
+    fs::create_dir_all(target).map_err(|error| format!("无法创建 Auto Roto staging：{error}"))?;
     for entry in
-        fs::read_dir(source).map_err(|error| format!("無法讀取 Auto Roto pack：{error}"))?
+        fs::read_dir(source).map_err(|error| format!("无法读取 Auto Roto pack：{error}"))?
     {
         let entry = entry.map_err(|error| error.to_string())?;
         let metadata = fs::symlink_metadata(entry.path()).map_err(|error| error.to_string())?;
@@ -3096,12 +3096,12 @@ fn copy_auto_roto_pack_tree(
             stats.files = stats.files.saturating_add(1);
             stats.bytes = stats.bytes.saturating_add(metadata.len());
             if stats.files > 20_000 || stats.bytes > 16 * 1024 * 1024 * 1024 {
-                return Err("Auto Roto pack 超過安全安裝上限".into());
+                return Err("Auto Roto pack 超过安全安装上限".into());
             }
             fs::copy(entry.path(), destination)
-                .map_err(|error| format!("複製 Auto Roto pack 失敗：{error}"))?;
+                .map_err(|error| format!("拷贝 Auto Roto pack 失败：{error}"))?;
         } else {
-            return Err("Auto Roto pack 含不支援的檔案類型".into());
+            return Err("Auto Roto pack 含不支持的文件类型".into());
         }
     }
     Ok(())
@@ -3129,15 +3129,15 @@ async fn install_auto_roto_video_model_internal(
 ) -> Result<Value, String> {
     if !external_auto_roto_research_enabled() {
         return Err(
-            "Editkin 正式產品只允許自研 Auto Roto；外部模型包僅能在明確啟用的 debug 研究環境使用"
+            "Editkin 正式产品只允许自研 Auto Roto；外部模型包仅能在明确激活的 debug 研究环境使用"
                 .into(),
         );
     }
     let source = fs::canonicalize(&source_root)
         .map(process_compatible_path)
-        .map_err(|error| format!("Auto Roto pack 資料夾不存在：{error}"))?;
+        .map_err(|error| format!("Auto Roto pack 文件夹不存在：{error}"))?;
     if !source.is_dir() {
-        return Err("Auto Roto pack 來源不是資料夾".into());
+        return Err("Auto Roto pack 来源不是文件夹".into());
     }
     let model_root = application_data_root(&app)?.join("models");
     let base = auto_roto_video_model_base(&model_root);
@@ -3146,7 +3146,7 @@ async fn install_auto_roto_video_model_internal(
         (fs::canonicalize(&source), fs::canonicalize(&base))
     {
         if source_canonical.starts_with(&base_canonical) {
-            return Err("Auto Roto pack 來源不可位於受管模型資料夾內".into());
+            return Err("Auto Roto pack 来源不可位于受管模型文件夹内".into());
         }
     }
     let source_receipt = inspect_auto_roto_pack_at(&app, &source).await?;
@@ -3154,7 +3154,7 @@ async fn install_auto_roto_video_model_internal(
         .pointer("/identity/manifestSha256")
         .and_then(Value::as_str)
         .filter(|value| valid_sha256(value))
-        .ok_or("Auto Roto pack 缺少已驗證 manifest SHA-256")?
+        .ok_or("Auto Roto pack 缺少已验证 manifest SHA-256")?
         .to_string();
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -3187,7 +3187,7 @@ async fn install_auto_roto_video_model_internal(
         Ok(value) => value,
         Err(error) => {
             let _ = fs::remove_dir_all(&staging);
-            return Err(format!("Auto Roto pack 複製後驗證失敗：{error}"));
+            return Err(format!("Auto Roto pack 拷贝后验证失败：{error}"));
         }
     };
     if staged_receipt
@@ -3196,7 +3196,7 @@ async fn install_auto_roto_video_model_internal(
         != Some(manifest_sha.as_str())
     {
         let _ = fs::remove_dir_all(&staging);
-        return Err("Auto Roto pack 安裝前後身分漂移".into());
+        return Err("Auto Roto pack 安装前后身份漂移".into());
     }
     if generation.exists() {
         match inspect_auto_roto_pack_at(&app, &generation).await {
@@ -3210,14 +3210,14 @@ async fn install_auto_roto_video_model_internal(
             }
             _ => {
                 fs::remove_dir_all(&generation)
-                    .map_err(|error| format!("無法移除損壞的 Auto Roto generation：{error}"))?;
+                    .map_err(|error| format!("无法移除损坏的 Auto Roto generation：{error}"))?;
                 fs::rename(&staging, &generation)
-                    .map_err(|error| format!("無法啟用 Auto Roto generation：{error}"))?;
+                    .map_err(|error| format!("无法激活 Auto Roto generation：{error}"))?;
             }
         }
     } else {
         fs::rename(&staging, &generation)
-            .map_err(|error| format!("無法啟用 Auto Roto generation：{error}"))?;
+            .map_err(|error| format!("无法激活 Auto Roto generation：{error}"))?;
     }
     write_json_atomic(
         &base.join("active.json"),
@@ -3270,7 +3270,7 @@ async fn install_auto_roto_video_model(
 #[tauri::command]
 async fn pick_and_install_auto_roto_video_model(app: AppHandle) -> Result<Value, String> {
     let Some(source) = FileDialog::new()
-        .set_title("選擇 Editkin Auto Roto 模型包")
+        .set_title("选择 Editkin Auto Roto 模型包")
         .pick_folder()
     else {
         return Ok(json!({ "status": "canceled" }));
@@ -3312,7 +3312,7 @@ async fn analyze_auto_roto(app: AppHandle, mut request: Value) -> Result<Value, 
 #[tauri::command]
 async fn open_project(app: AppHandle) -> Result<Value, String> {
     let Some(path) = FileDialog::new()
-        .set_title("開啟 Editkin 專案")
+        .set_title("打开 Editkin 项目")
         .add_filter("Editkin EditGraph", &["json"])
         .pick_file()
     else {
@@ -3322,7 +3322,7 @@ async fn open_project(app: AppHandle) -> Result<Value, String> {
     let assets = project
         .get("assets")
         .and_then(Value::as_array)
-        .ok_or("專案缺少 assets")?;
+        .ok_or("项目缺少 assets")?;
     let runtime_paths = collect_runtime_paths_async(&app, assets).await?;
     let matte_preview_paths = collect_product_auto_roto_preview_paths(&app, &project)?;
     Ok(
@@ -3363,7 +3363,7 @@ async fn save_project(
         Some(path) => path,
         None => {
             let Some(path) = FileDialog::new()
-                .set_title("儲存 Editkin 專案")
+                .set_title("保存 Editkin 项目")
                 .set_file_name(format!("{}.editkin.json", safe_project_name(&project)))
                 .add_filter("Editkin EditGraph", &["editkin.json", "haoedit.json"])
                 .save_file()
@@ -3421,7 +3421,7 @@ async fn load_recovery(app: AppHandle) -> Result<Value, String> {
     let mut response = result
         .as_object()
         .cloned()
-        .ok_or("recovery service 回應不是物件")?;
+        .ok_or("recovery service 回应不是对象")?;
     response.insert("mattePreviewPaths".into(), json!(matte_preview_paths));
     Ok(Value::Object(response))
 }
@@ -3470,9 +3470,9 @@ fn integration_smoke_enabled() -> bool {
 #[tauri::command]
 async fn render_project(app: AppHandle, project: Value) -> Result<Value, String> {
     let Some(path) = FileDialog::new()
-        .set_title("輸出完成影片")
+        .set_title("输出完成视频")
         .set_file_name(format!("{}.mp4", safe_project_name(&project)))
-        .add_filter("MP4 影片", &["mp4"])
+        .add_filter("MP4 视频", &["mp4"])
         .save_file()
     else {
         return Ok(json!({ "canceled": true }));
@@ -3495,7 +3495,7 @@ async fn render_project(app: AppHandle, project: Value) -> Result<Value, String>
     let mut result = rendered
         .as_object()
         .cloned()
-        .ok_or("render_project 回應不是物件")?;
+        .ok_or("render_project 回应不是对象")?;
     result.insert("canceled".into(), Value::Bool(false));
     Ok(Value::Object(result))
 }
@@ -3503,7 +3503,7 @@ async fn render_project(app: AppHandle, project: Value) -> Result<Value, String>
 #[tauri::command]
 async fn render_alpha_master(app: AppHandle, project: Value) -> Result<Value, String> {
     let Some(path) = FileDialog::new()
-        .set_title("輸出透明背景 ProRes 4444 Alpha 主檔")
+        .set_title("输出透明背景 ProRes 4444 Alpha 主档")
         .set_file_name(format!("{}-Alpha.mov", safe_project_name(&project)))
         .add_filter("ProRes 4444 Alpha", &["mov"])
         .save_file()
@@ -3532,7 +3532,7 @@ async fn render_alpha_master(app: AppHandle, project: Value) -> Result<Value, St
     let mut result = rendered
         .as_object()
         .cloned()
-        .ok_or("render_alpha_master 回應不是物件")?;
+        .ok_or("render_alpha_master 回应不是对象")?;
     result.insert("canceled".into(), Value::Bool(false));
     Ok(Value::Object(result))
 }
@@ -3547,18 +3547,18 @@ fn validate_openexr_sequence_request(
         || graph.get("workingFormat").and_then(Value::as_str) != Some("rgba32_float")
         || !graph.get("audio").is_none_or(Value::is_null)
     {
-        return Err("OpenEXR 序列需要無音訊的 rgba32_float Common Engine Graph".into());
+        return Err("OpenEXR 串行需要无音频的 rgba32_float Common Engine Graph".into());
     }
     let nodes = graph
         .get("nodes")
         .and_then(Value::as_array)
-        .ok_or("OpenEXR 序列 graph 缺少 nodes")?;
+        .ok_or("OpenEXR 串行 graph 缺少 nodes")?;
     if nodes.is_empty() || nodes.len() > 256 {
-        return Err("OpenEXR 序列 graph node 數必須是 1..=256".into());
+        return Err("OpenEXR 串行 graph node 数必须是 1..=256".into());
     }
     let bindings = asset_bindings
         .as_object()
-        .ok_or("OpenEXR 序列 assetBindings 必須是 object")?;
+        .ok_or("OpenEXR 串行 assetBindings 必须是 object")?;
     if bindings.is_empty()
         || bindings.len() > 64
         || bindings.values().any(|value| {
@@ -3570,11 +3570,11 @@ fn validate_openexr_sequence_request(
             })
         })
     {
-        return Err("OpenEXR 序列 assetBindings 含無效本機來源".into());
+        return Err("OpenEXR 串行 assetBindings 含无效本机来源".into());
     }
     if frame_count == 0 || frame_count > 1_000_000 || start_frame.checked_add(frame_count).is_none()
     {
-        return Err("OpenEXR 序列影格範圍必須是 1..=1,000,000 且不可溢位".into());
+        return Err("OpenEXR 串行影格范围必须是 1..=1,000,000 且不可溢出".into());
     }
     Ok(())
 }
@@ -3628,7 +3628,7 @@ async fn execute_openexr_sequence(
         )
     })
     .await
-    .map_err(|error| format!("OpenEXR 序列工作執行失敗：{error}"))?;
+    .map_err(|error| format!("OpenEXR 串行工作运行失败：{error}"))?;
     let _ = fs::remove_dir_all(&job_root);
     result
 }
@@ -3643,10 +3643,10 @@ async fn render_openexr_sequence(
     frame_count: u64,
 ) -> Result<Value, String> {
     if project_name.trim().is_empty() || project_name.len() > 200 {
-        return Err("OpenEXR 序列專案名稱不合法".into());
+        return Err("OpenEXR 串行项目名称不合法".into());
     }
     let Some(parent) = FileDialog::new()
-        .set_title("選擇 OpenEXR 影格序列的上層資料夾（不含音訊）")
+        .set_title("选择 OpenEXR 影格串行的上层文件夹（不含音频）")
         .pick_folder()
     else {
         return Ok(json!({ "canceled": true }));
@@ -3666,7 +3666,7 @@ async fn render_openexr_sequence(
     .await?
     .as_object()
     .cloned()
-    .ok_or("OpenEXR 序列回應不是物件")?;
+    .ok_or("OpenEXR 串行回应不是对象")?;
     rendered.insert("canceled".into(), Value::Bool(false));
     Ok(Value::Object(rendered))
 }
@@ -3681,11 +3681,11 @@ async fn render_openexr_sequence_smoke(
     output_directory: String,
 ) -> Result<Value, String> {
     if env::var("EDITKIN_INTEGRATION_SMOKE").as_deref() != Ok("1") {
-        return Err("render_openexr_sequence_smoke 只允許在 integration smoke 環境執行".into());
+        return Err("render_openexr_sequence_smoke 只允许在 integration smoke 环境运行".into());
     }
     let output = PathBuf::from(output_directory);
     if !output.is_absolute() {
-        return Err("OpenEXR smoke 輸出必須是 absolute path".into());
+        return Err("OpenEXR smoke 输出必须是 absolute path".into());
     }
     execute_openexr_sequence(
         &app,
@@ -3713,7 +3713,7 @@ async fn render_native_effect_preview(
     let path = rendered
         .get("path")
         .and_then(Value::as_str)
-        .ok_or("render_native_effect_preview 回應缺少 path")?;
+        .ok_or("render_native_effect_preview 回应缺少 path")?;
     allow_path(&app, path)?;
     Ok(rendered)
 }
@@ -3725,7 +3725,7 @@ async fn render_project_smoke(
     output_path: String,
 ) -> Result<Value, String> {
     if env::var("EDITKIN_INTEGRATION_SMOKE").as_deref() != Ok("1") {
-        return Err("render_project_smoke 只允許在 integration smoke 環境執行".into());
+        return Err("render_project_smoke 只允许在 integration smoke 环境运行".into());
     }
     call_service(
         &app,
@@ -3742,7 +3742,7 @@ async fn batch_auto_edit_smoke(
     output_root: String,
 ) -> Result<Value, String> {
     if env::var("EDITKIN_INTEGRATION_SMOKE").as_deref() != Ok("1") {
-        return Err("batch_auto_edit_smoke 只允許在 integration smoke 環境執行".into());
+        return Err("batch_auto_edit_smoke 只允许在 integration smoke 环境运行".into());
     }
     call_service(
         &app,
@@ -3887,7 +3887,7 @@ struct PendingUserRemoteNetworkConfig {
 
 fn remote_network_policy() -> Result<RemoteNetworkPolicy, String> {
     let policy = serde_json::from_str::<RemoteNetworkPolicy>(REMOTE_RELAY_CONFIG)
-        .map_err(|error| format!("Editkin Remote 內建政策格式不合法：{error}"))?;
+        .map_err(|error| format!("Editkin Remote 内置政策格式不合法：{error}"))?;
     if policy.schema_version != 2
         || policy.mode != "user-owned-byo"
         || policy.default_transport != "lan"
@@ -3898,7 +3898,7 @@ fn remote_network_policy() -> Result<RemoteNetworkPolicy, String> {
         || policy.cost_responsibility != "end-user"
         || policy.deployment_status != "optional-user-configuration-required-for-cross-network"
     {
-        return Err("Editkin Remote 只允許預設 LAN 與使用者自備的跨網路連線；內建中央服務或自動部署已被拒絕".into());
+        return Err("Editkin Remote 只允许缺省 LAN 与用户自备的跨网络连接；内置中央服务或自动部署已被拒绝".into());
     }
     Ok(policy)
 }
@@ -3919,7 +3919,7 @@ fn looks_like_legacy_numeric_ipv4(host: &str) -> bool {
 fn validate_user_https_origin(environment_key: &str, value: &str) -> Result<String, String> {
     if value != value.trim() || value.ends_with('/') {
         return Err(format!(
-            "{environment_key} 必須是正規化且沒有結尾斜線的 HTTPS origin"
+            "{environment_key} 必须是范式且没有结尾斜线的 HTTPS origin"
         ));
     }
     let url = value;
@@ -3936,7 +3936,7 @@ fn validate_user_https_origin(environment_key: &str, value: &str) -> Result<Stri
         || url.chars().any(char::is_whitespace)
     {
         return Err(format!(
-            "{environment_key} 必須是沒有帳密、query／fragment 的使用者自備 HTTPS URL"
+            "{environment_key} 必须是没有帐密、query／fragment 的用户自备 HTTPS URL"
         ));
     }
     let host = if authority.starts_with('[') {
@@ -3979,12 +3979,12 @@ fn validate_user_https_origin(environment_key: &str, value: &str) -> Result<Stri
         || host_lower == "metadata.google.internal"
     {
         return Err(format!(
-            "{environment_key} 不可指向本機、區域網路或 metadata host"
+            "{environment_key} 不可指向本机、局域网路或 metadata host"
         ));
     }
     if let Ok(ip) = host.parse::<IpAddr>() {
         if !remote_ip_is_public(ip) {
-            return Err(format!("{environment_key} 不可指向本機或私人 IP"));
+            return Err(format!("{environment_key} 不可指向本机或私人 IP"));
         }
     } else if looks_like_legacy_numeric_ipv4(&host_lower) {
         return Err(format!(
@@ -4005,7 +4005,7 @@ fn validate_user_https_origin(environment_key: &str, value: &str) -> Result<Stri
                 .bytes()
                 .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
     }) {
-        return Err(format!("{environment_key} 的公開 hostname 不合法"));
+        return Err(format!("{environment_key} 的公开 hostname 不合法"));
     }
     Ok(url.to_string())
 }
@@ -4092,10 +4092,10 @@ fn validate_user_remote_network_config(config: &UserRemoteNetworkConfig) -> Resu
             .bytes()
             .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
         || config.configured_at.trim().is_empty()
-        || validate_user_https_origin("Editkin Remote 設定", &config.origin)? != config.origin
+        || validate_user_https_origin("Editkin Remote 设置", &config.origin)? != config.origin
         || remote_network_configuration_id(&config) != config.configuration_id
     {
-        return Err("使用者 Remote 設定沒有通過 user-owned／non-secret closed-world 驗證".into());
+        return Err("用户 Remote 设置没有通过 user-owned／non-secret closed-world 验证".into());
     }
     Ok(())
 }
@@ -4157,7 +4157,7 @@ fn open_remote_file_no_follow(path: &Path) -> Result<(fs::File, RemoteFileIdenti
         .map_err(|error| error.to_string())?;
     let identity = remote_file_identity(&file)?;
     if identity.reparse || !identity.regular {
-        return Err("Remote 設定必須是本機一般檔案；symlink/reparse 路徑已拒絕".into());
+        return Err("Remote 设置必须是本机一般文件；symlink/reparse 路径已拒绝".into());
     }
     Ok((file, identity))
 }
@@ -4172,7 +4172,7 @@ fn open_remote_file_no_follow(path: &Path) -> Result<(fs::File, RemoteFileIdenti
         .map_err(|error| error.to_string())?;
     let identity = remote_file_identity(&file)?;
     if identity.reparse || !identity.regular {
-        return Err("Remote 設定必須是本機一般檔案；symlink/reparse 路徑已拒絕".into());
+        return Err("Remote 设置必须是本机一般文件；symlink/reparse 路径已拒绝".into());
     }
     Ok((file, identity))
 }
@@ -4182,7 +4182,7 @@ fn remote_file_identity_at_path(path: &Path) -> Result<Option<RemoteFileIdentity
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error.to_string()),
         Ok(metadata) if metadata.file_type().is_symlink() || !metadata.is_file() => {
-            Err("Remote 設定目的地不可是 symlink/reparse 路徑".into())
+            Err("Remote 设置目的地不可是 symlink/reparse 路径".into())
         }
         Ok(_) => open_remote_file_no_follow(path).map(|(_, identity)| Some(identity)),
     }
@@ -4193,7 +4193,7 @@ fn ensure_remote_destination_revision(
     expected: Option<RemoteFileIdentity>,
 ) -> Result<(), String> {
     if remote_file_identity_at_path(path)? != expected {
-        return Err("Remote 設定目的地 revision 在提交前改變；已拒絕覆蓋".into());
+        return Err("Remote 设置目的地 revision 在提交前改变；已拒绝覆盖".into());
     }
     Ok(())
 }
@@ -4207,11 +4207,11 @@ fn read_remote_json_with_identity(
         Err(error) => return Err(error.to_string()),
     };
     if metadata.file_type().is_symlink() || !metadata.is_file() || metadata.len() > 64 * 1024 {
-        return Err("Remote 設定必須是小型本機一般檔案；symlink/reparse 路徑已拒絕".into());
+        return Err("Remote 设置必须是小型本机一般文件；symlink/reparse 路径已拒绝".into());
     }
     let (mut file, before) = open_remote_file_no_follow(path)?;
     if before.len > 64 * 1024 {
-        return Err("Remote 設定超過 64 KiB 上限".into());
+        return Err("Remote 设置超过 64 KiB 上限".into());
     }
     let mut bytes = Vec::with_capacity(before.len as usize);
     Read::by_ref(&mut file)
@@ -4225,7 +4225,7 @@ fn read_remote_json_with_identity(
         || before.len != bytes.len() as u64
         || current != Some(after)
     {
-        return Err("Remote 設定檔在 bounded handle 讀取期間被替換或修改；已 fail closed".into());
+        return Err("Remote 设置档在 bounded handle 读取期间被替换或修改；已 fail closed".into());
     }
     serde_json::from_slice(&bytes)
         .map(|value| Some((value, after)))
@@ -4271,11 +4271,11 @@ fn replace_remote_file(temporary: &Path, destination: &Path) -> Result<(), Strin
 }
 
 fn write_remote_json_atomic(path: &Path, value: &Value) -> Result<(), String> {
-    let parent = path.parent().ok_or("Remote 設定缺少父目錄")?;
+    let parent = path.parent().ok_or("Remote 设置缺少父目录")?;
     fs::create_dir_all(parent).map_err(|error| error.to_string())?;
     let parent_metadata = fs::symlink_metadata(parent).map_err(|error| error.to_string())?;
     if parent_metadata.file_type().is_symlink() || !parent_metadata.is_dir() {
-        return Err("Remote 設定目錄不可是 symlink/reparse 路徑".into());
+        return Err("Remote 设置目录不可是 symlink/reparse 路径".into());
     }
     let expected_destination = remote_file_identity_at_path(path)?;
     let temporary = PathBuf::from(format!(
@@ -4310,14 +4310,14 @@ fn write_remote_json_atomic(path: &Path, value: &Value) -> Result<(), String> {
 }
 
 fn write_remote_json_create_new(path: &Path, value: &Value) -> Result<(), String> {
-    let parent = path.parent().ok_or("Remote 設定缺少父目錄")?;
+    let parent = path.parent().ok_or("Remote 设置缺少父目录")?;
     fs::create_dir_all(parent).map_err(|error| error.to_string())?;
     let parent_metadata = fs::symlink_metadata(parent).map_err(|error| error.to_string())?;
     if !parent_metadata.is_dir() || remote_agent_directory_is_link(&parent_metadata) {
-        return Err("Remote 設定目錄不可是 symlink/reparse 路徑".into());
+        return Err("Remote 设置目录不可是 symlink/reparse 路径".into());
     }
     if remote_file_identity_at_path(path)?.is_some() {
-        return Err("Remote immutable record 已存在；拒絕覆寫或重播".into());
+        return Err("Remote immutable record 已存在；拒绝覆写或重播".into());
     }
     let temporary = PathBuf::from(format!(
         "{}.{}.{}.create-new.tmp",
@@ -4343,15 +4343,15 @@ fn write_remote_json_create_new(path: &Path, value: &Value) -> Result<(), String
         drop(file);
         fs::hard_link(&temporary, path).map_err(|error| {
             if error.kind() == std::io::ErrorKind::AlreadyExists {
-                "Remote immutable record CAS 失敗；相同 identity 已被保留".to_string()
+                "Remote immutable record CAS 失败；相同 identity 已被保留".to_string()
             } else {
-                format!("Remote immutable record 無法原子發佈：{error}")
+                format!("Remote immutable record 无法原子发布：{error}")
             }
         })?;
         let (_, published) = open_remote_file_no_follow(path)?;
         if Some(published) != temporary_identity || published.len != bytes.len() as u64 {
             return Err(
-                "Remote immutable record 發佈後 identity／長度不一致；已 fail closed".into(),
+                "Remote immutable record 发布后 identity／长度不一致；已 fail closed".into(),
             );
         }
         Ok(())
@@ -4368,7 +4368,7 @@ fn user_remote_network_config(app: &AppHandle) -> Result<Option<UserRemoteNetwor
         return Ok(None);
     };
     let config = serde_json::from_value::<UserRemoteNetworkConfig>(value)
-        .map_err(|error| format!("使用者 Remote 設定格式不合法：{error}"))?;
+        .map_err(|error| format!("用户 Remote 设置格式不合法：{error}"))?;
     validate_user_remote_network_config(&config)?;
     Ok(Some(config))
 }
@@ -4402,7 +4402,7 @@ fn parse_user_remote_network_candidate(
     value: Value,
 ) -> Result<PendingUserRemoteNetworkConfig, String> {
     let candidate = serde_json::from_value::<PendingUserRemoteNetworkConfig>(value)
-        .map_err(|error| format!("Remote 桌面核准候選格式不合法：{error}"))?;
+        .map_err(|error| format!("Remote 桌面核准候选格式不合法：{error}"))?;
     let now = unix_time_ms();
     if candidate.schema != "editkin.remote-config-candidate/v1"
         || !valid_candidate_revision(&candidate.candidate_revision)
@@ -4422,7 +4422,7 @@ fn parse_user_remote_network_candidate(
             .saturating_sub(candidate.prepared_at_ms)
             != 30 * 60 * 1_000
     {
-        return Err("Remote 桌面核准候選已失效；請讓 AI 重新準備並再次說明費用與權限".into());
+        return Err("Remote 桌面核准候选已失效；请让 AI 重新准备并再次说明费用与权限".into());
     }
     validate_user_remote_network_config(&candidate.configuration)?;
     Ok(candidate)
@@ -4437,7 +4437,7 @@ fn ensure_remote_candidate_matches_approval(
         || candidate.configuration.configuration_id != expected_configuration_id
     {
         return Err(
-            "Remote 核准畫面已過期或候選設定已變更；已拒絕寫入，請重新核對供應商與 host".into(),
+            "Remote 核准画面已过期或候选设置已变更；已拒绝写入，请重新核对供应商与 host".into(),
         );
     }
     Ok(())
@@ -4452,15 +4452,15 @@ fn promote_user_remote_network_candidate(
     let claimed_path = candidate_path.with_extension(format!("approving-{}", std::process::id()));
     if fs::symlink_metadata(&claimed_path).is_ok() {
         return Err(
-            "上一次 Remote 核准交易尚未清理；為避免覆蓋較新 revision，已 fail closed".into(),
+            "上一次 Remote 核准交易尚未清理；为避免覆盖较新 revision，已 fail closed".into(),
         );
     }
     fs::rename(&candidate_path, &claimed_path)
-        .map_err(|_| "找不到待核准的 Remote 設定；請先讓 AI 完成 prepare/configure".to_string())?;
+        .map_err(|_| "找不到待核准的 Remote 设置；请先让 AI 完成 prepare/configure".to_string())?;
     let result = (|| {
-        let value = read_remote_json(&claimed_path)?.ok_or("Remote 核准候選在交易中消失")?;
+        let value = read_remote_json(&claimed_path)?.ok_or("Remote 核准候选在交易中消失")?;
         let candidate = serde_json::from_value::<PendingUserRemoteNetworkConfig>(value)
-            .map_err(|error| format!("Remote 桌面核准候選格式不合法：{error}"))?;
+            .map_err(|error| format!("Remote 桌面核准候选格式不合法：{error}"))?;
         let now = unix_time_ms();
         if candidate.schema != "editkin.remote-config-candidate/v1"
             || !valid_candidate_revision(&candidate.candidate_revision)
@@ -4480,7 +4480,7 @@ fn promote_user_remote_network_candidate(
                 .saturating_sub(candidate.prepared_at_ms)
                 != 30 * 60 * 1_000
         {
-            return Err("Remote 桌面核准候選已失效".into());
+            return Err("Remote 桌面核准候选已失效".into());
         }
         validate_user_remote_network_config(&candidate.configuration)?;
         ensure_remote_candidate_matches_approval(
@@ -4491,7 +4491,7 @@ fn promote_user_remote_network_candidate(
         let current_configuration_id =
             user_remote_network_config(app)?.map(|configuration| configuration.configuration_id);
         if current_configuration_id != candidate.expected_configuration_id {
-            return Err("Remote 正式設定 revision 已改變；已拒絕用過期候選覆蓋".into());
+            return Err("Remote 正式设置 revision 已改变；已拒绝用过期候选覆盖".into());
         }
         write_remote_json_atomic(
             &user_remote_network_config_path(app)?,
@@ -4538,7 +4538,7 @@ fn environment_remote_origins() -> Result<(Option<String>, Option<String>), Stri
         .map(|value| validate_user_https_origin("EDITKIN_REMOTE_PUBLIC_URL", &value))
         .transpose()?;
     if relay.is_some() && tunnel.is_some() {
-        return Err("EDITKIN_REMOTE_RELAY_URL 與 EDITKIN_REMOTE_PUBLIC_URL 只能擇一設定".into());
+        return Err("EDITKIN_REMOTE_RELAY_URL 与 EDITKIN_REMOTE_PUBLIC_URL 只能择一设置".into());
     }
     Ok((relay, tunnel))
 }
@@ -4547,7 +4547,7 @@ fn configured_remote_origins(app: &AppHandle) -> Result<(Option<String>, Option<
     let (relay, tunnel) = environment_remote_origins()?;
     let configured = user_remote_network_config(app)?;
     if configured.is_some() && (relay.is_some() || tunnel.is_some()) {
-        return Err("Remote 環境變數與 AI 寫回設定不可同時存在；請只保留一個明確來源".into());
+        return Err("Remote 环境变量与 AI 写回设置不可同时存在；请只保留一个明确来源".into());
     }
     if let Some(config) = configured {
         return Ok(if config.transport == "cloud-relay" {
@@ -4578,7 +4578,7 @@ fn remote_renewing_artifact_present(path: &Path) -> Result<bool, String> {
     match fs::symlink_metadata(path) {
         Ok(_) => Ok(true),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
-        Err(error) => Err(format!("無法檢查 Remote renewal crash artifact：{error}")),
+        Err(error) => Err(format!("无法检查 Remote renewal crash artifact：{error}")),
     }
 }
 
@@ -4975,9 +4975,9 @@ fn list_remote_provider_connectors() -> Result<Value, String> {
 fn parse_remote_port(value: &str) -> Result<u16, String> {
     let port = value
         .parse::<u16>()
-        .map_err(|_| "EDITKIN_REMOTE_PORT 必須是 1-65535 的整數".to_string())?;
+        .map_err(|_| "EDITKIN_REMOTE_PORT 必须是 1-65535 的整数".to_string())?;
     if port == 0 {
-        return Err("EDITKIN_REMOTE_PORT 必須是 1-65535 的整數".into());
+        return Err("EDITKIN_REMOTE_PORT 必须是 1-65535 的整数".into());
     }
     Ok(port)
 }
@@ -4993,44 +4993,44 @@ fn ensure_mobile_remote_start_authority(
     if let Some(candidate) = candidate {
         if environment_configured {
             return Err(
-                "Remote 環境變數設定與 AI candidate 同時存在；已拒絕建立 split-brain 設定".into(),
+                "Remote 环境变量设置与 AI candidate 同时存在；已拒绝创建 split-brain 设置".into(),
             );
         }
         if external_traffic_confirmed != Some(true) {
-            return Err("AI 只準備了待核准設定；必須由你在 Editkin 親自確認供應商、費用與 host，才會寫入正式設定".into());
+            return Err("AI 只准备了待核准设置；必须由你在 Editkin 亲自确认供应商、费用与 host，才会写入正式设置".into());
         }
         let expected_candidate_revision = expected_candidate_revision
-            .ok_or("Remote 核准缺少畫面 candidate revision；已拒絕寫入，請重新開啟核准畫面")?;
+            .ok_or("Remote 核准缺少画面 candidate revision；已拒绝写入，请重新打开核准画面")?;
         let expected_configuration_id = expected_configuration_id
-            .ok_or("Remote 核准缺少畫面 configuration identity；已拒絕寫入，請重新開啟核准畫面")?;
+            .ok_or("Remote 核准缺少画面 configuration identity；已拒绝写入，请重新打开核准画面")?;
         ensure_remote_candidate_matches_approval(
             candidate,
             expected_candidate_revision,
             expected_configuration_id,
         )?;
         if candidate.expected_configuration_id.as_deref() != active_configuration_id {
-            return Err("Remote 正式設定 revision 已改變；已拒絕用過期候選啟動".into());
+            return Err("Remote 正式设置 revision 已改变；已拒绝用过期候选启动".into());
         }
         return Ok(());
     }
 
     if expected_candidate_revision.is_some() {
-        return Err("Remote 核准候選已消失或已被替換；已拒絕啟動，請重新核對畫面".into());
+        return Err("Remote 核准候选已消失或已被替换；已拒绝启动，请重新核对画面".into());
     }
     if let Some(active_configuration_id) = active_configuration_id {
         if external_traffic_confirmed != Some(true) {
-            return Err("跨網路 Remote 會使用你自己的供應商帳戶並可能產生流量費；必須先在 Editkin 明確確認才能啟動".into());
+            return Err("跨网络 Remote 会使用你自己的供应商帐户并可能产生流量费；必须先在 Editkin 明确确认才能启动".into());
         }
         if expected_configuration_id != Some(active_configuration_id) {
             return Err(
-                "Remote 正式設定 identity 已改變或畫面缺少 exact configurationId；已拒絕啟動"
+                "Remote 正式设置 identity 已改变或画面缺少 exact configurationId；已拒绝启动"
                     .into(),
             );
         }
         return Ok(());
     }
     if expected_configuration_id.is_some() {
-        return Err("Remote 畫面帶有已失效的 configuration identity；已拒絕啟動".into());
+        return Err("Remote 画面带有已失效的 configuration identity；已拒绝启动".into());
     }
     Ok(())
 }
@@ -5049,7 +5049,7 @@ fn start_mobile_remote(
     let (environment_relay, environment_tunnel) = environment_remote_origins()?;
     let environment_configured = environment_relay.is_some() || environment_tunnel.is_some();
     if environment_configured && configured.is_some() {
-        return Err("Remote 環境變數與 AI 寫回設定不可同時存在；請先人工 reconciliation".into());
+        return Err("Remote 环境变量与 AI 写回设置不可同时存在；请先人工 reconciliation".into());
     }
     let environment_configuration_id = environment_relay
         .as_deref()
@@ -5068,7 +5068,7 @@ fn start_mobile_remote(
             || remote_renewing_artifact_present(&user_remote_setup_renewing_path(&app)?)?)
     {
         return Err(
-            "Remote 正式設定與 proposal／renewal artifact 同時存在；請先人工 reconciliation".into(),
+            "Remote 正式设置与 proposal／renewal artifact 同时存在；请先人工 reconciliation".into(),
         );
     }
     ensure_mobile_remote_start_authority(
@@ -5136,7 +5136,7 @@ fn start_mobile_remote(
                 Err(error) => {
                     discard_remote = true;
                     reuse_result = Some(Err(format!(
-                        "無法查詢既有手機遙控服務；已停止該 process：{error}"
+                        "无法查找既有手机遥控服务；已停止该 process：{error}"
                     )));
                 }
             }
@@ -5180,7 +5180,7 @@ fn start_mobile_remote(
     if (relay_origin.is_some() || public_tunnel_origin.is_some())
         && external_traffic_confirmed != Some(true)
     {
-        return Err("跨網路 Remote 會使用你自己的供應商帳戶並可能產生流量費；必須先在 Editkin 明確確認才能啟動".into());
+        return Err("跨网络 Remote 会使用你自己的供应商帐户并可能产生流量费；必须先在 Editkin 明确确认才能启动".into());
     }
     let relay = relay_origin
         .map(|origin| {
@@ -5201,15 +5201,15 @@ fn start_mobile_remote(
         Ok(listener) => (listener, None),
         Err(error) if configured_port.is_none() && public_tunnel_origin.is_none() => (
             TcpListener::bind(("0.0.0.0", 0))
-                .map_err(|fallback| format!("手機遙控連接埠無法使用：{error}; fallback: {fallback}"))?,
-            Some("固定連接埠 12690 正在使用；本次已改用臨時連接埠，裝置仍保持永久授權，但可能需要打開新的 Remote 連結。".to_string()),
+                .map_err(|fallback| format!("手机遥控连接端口无法使用：{error}; fallback: {fallback}"))?,
+            Some("固定连接端口 12690 正在使用；本次已改用临时连接端口，设备仍保持永久授权，但可能需要打开新的 Remote 链接。".to_string()),
         ),
         Err(error) if public_tunnel_origin.is_some() => {
             return Err(format!(
-                "使用者自備的 HTTPS tunnel 必須指向固定連接埠 {preferred_port}，但該連接埠無法使用：{error}"
+                "用户自备的 HTTPS tunnel 必须指向固定连接端口 {preferred_port}，但该连接端口无法使用：{error}"
             ))
         }
-        Err(error) => return Err(format!("手機遙控連接埠無法使用：{error}")),
+        Err(error) => return Err(format!("手机遥控连接端口无法使用：{error}")),
     };
     let port = listener
         .local_addr()
@@ -5219,7 +5219,7 @@ fn start_mobile_remote(
     let runtime_receipt_path = user_remote_runtime_path(&app)?;
     if let Err(error) = fs::remove_file(&runtime_receipt_path) {
         if error.kind() != std::io::ErrorKind::NotFound {
-            return Err(format!("無法清除過期 Remote runtime receipt：{error}"));
+            return Err(format!("无法清除过期 Remote runtime receipt：{error}"));
         }
     }
     let token = pairing_token()?;
@@ -5253,7 +5253,7 @@ fn start_mobile_remote(
     }
     let child = remote_command
         .spawn()
-        .map_err(|error| format!("無法啟動手機遙控服務：{error}"))?;
+        .map_err(|error| format!("无法启动手机遥控服务：{error}"))?;
     let started_at_ms = unix_time_ms();
     let mut pending_remote = PendingMobileRemote {
         child: Some(child),
@@ -5277,7 +5277,7 @@ fn start_mobile_remote(
         thread::sleep(Duration::from_millis(50));
     }
     if !ready {
-        return Err("手機遙控服務未能在 2 秒內啟動".into());
+        return Err("手机遥控服务未能在 2 秒内启动".into());
     }
     let lan_url = format!("http://{}:{port}/#token={token}", lan_ipv4());
     let mut transport = "lan".to_string();
@@ -5401,7 +5401,7 @@ fn get_mobile_remote_status(state: State<'_, AppState>) -> Result<Value, String>
         Err(error) => {
             remote.take();
             return Err(format!(
-                "無法查詢手機遙控服務；已停止該 process 並清除 runtime receipt：{error}"
+                "无法查找手机遥控服务；已停止该 process 并清除 runtime receipt：{error}"
             ));
         }
     }
@@ -5429,7 +5429,7 @@ fn revoke_mobile_device(
 ) -> Result<Value, String> {
     let device_id = device_id.trim();
     if device_id.is_empty() || device_id.len() > 100 {
-        return Err("裝置識別碼不合法".into());
+        return Err("设备识别码不合法".into());
     }
     let trusted_path = state
         .mobile_remote
@@ -5445,7 +5445,7 @@ fn revoke_mobile_device(
     let devices = store
         .get_mut("devices")
         .and_then(Value::as_array_mut)
-        .ok_or("永久綁定裝置資料格式不正確")?;
+        .ok_or("永久绑定设备数据格式不正确")?;
     let before = devices.len();
     devices.retain(|device| device.get("id").and_then(Value::as_str) != Some(device_id));
     let revoked = devices.len() != before;
@@ -5474,7 +5474,7 @@ fn start_update_job(
     if !cfg!(windows) {
         return Ok(json!({
             "status": "unconfigured",
-            "message": "macOS 自動更新會在 Developer ID 簽署與 Apple 公證頻道啟用後開放；目前不會執行 Windows installer。"
+            "message": "macOS 自动更新会在 Developer ID 签署与 Apple 公证频道激活后开放；目前不会运行 Windows installer。"
         }));
     }
     let environment_manifest_url = env::var("EDITKIN_UPDATE_MANIFEST_URL")
@@ -5485,7 +5485,7 @@ fn start_update_job(
         select_update_manifest_url(cfg!(debug_assertions), environment_manifest_url, pin.as_ref())
     else {
         return Ok(
-            json!({ "status": "unconfigured", "message": "更新頻道尚未設定；HTTPS／SHA-256／rollback 引擎已啟用。" }),
+            json!({ "status": "unconfigured", "message": "更新频道尚未设置；HTTPS／SHA-256／rollback 引擎已激活。" }),
         );
     };
     let update_root = application_cache_root(app)?.join("updates");
@@ -5493,7 +5493,7 @@ fn start_update_job(
     if state.update_job_running.swap(true, Ordering::AcqRel) {
         return Ok(json!({
             "status": if should_download { "downloading" } else { "checking" },
-            "message": "更新作業已在背景執行。"
+            "message": "更新作业已在背景运行。"
         }));
     }
     *state
@@ -5540,13 +5540,13 @@ fn start_update_job(
                         "status": "ready",
                         "version": version,
                         "cacheHit": cache_hit,
-                        "message": format!("版本 {version} 已下載並通過 SHA-256。")
+                        "message": format!("版本 {version} 已下载并通过 SHA-256。")
                     })
                 }
                 Ok(version) => json!({
                     "status": "available",
                     "version": version,
-                    "message": format!("有新版本 {version}；尚未下載。")
+                    "message": format!("有新版本 {version}；尚未下载。")
                 }),
                 Err(error) => json!({ "status": "error", "message": error }),
             },
@@ -5559,7 +5559,7 @@ fn start_update_job(
     });
     Ok(json!({
         "status": if should_download { "downloading" } else { "checking" },
-        "message": if should_download { "正在背景下載並驗證更新。" } else { "正在背景查詢更新。" }
+        "message": if should_download { "正在背景下载并验证更新。" } else { "正在背景查找更新。" }
     }))
 }
 
@@ -5587,13 +5587,13 @@ fn get_update_job_result(state: State<'_, AppState>) -> Result<Value, String> {
     {
         return Ok(result);
     }
-    Ok(json!({ "status": "checking", "message": "更新作業仍在背景執行。" }))
+    Ok(json!({ "status": "checking", "message": "更新作业仍在背景运行。" }))
 }
 
 #[tauri::command]
 fn install_update(app: AppHandle, state: State<'_, AppState>) -> Result<Value, String> {
     if !cfg!(windows) {
-        return Ok(json!({ "started": false, "message": "macOS 更新尚未接上已公證的發行頻道。" }));
+        return Ok(json!({ "started": false, "message": "macOS 更新尚未接上已公证的发行频道。" }));
     }
     let pending = state
         .pending_update
@@ -5601,14 +5601,14 @@ fn install_update(app: AppHandle, state: State<'_, AppState>) -> Result<Value, S
         .map_err(|_| "update state lock poisoned")?
         .clone();
     let Some(pending) = pending else {
-        return Ok(json!({ "started": false, "message": "沒有已驗證、待安裝的更新。" }));
+        return Ok(json!({ "started": false, "message": "没有已验证、待安装的更新。" }));
     };
     let artifact = string_field(&pending, "artifactPath")?;
     let sha256 = string_field(&pending, "sha256")?;
     let size = pending
         .get("size")
         .and_then(Value::as_u64)
-        .ok_or("缺少欄位：size")?;
+        .ok_or("缺少字段：size")?;
     let publisher = parse_update_publisher_pin(UPDATE_PUBLISHER_PIN)?;
     let editkin_override = env::var("EDITKIN_ALLOW_UNSIGNED_UPDATES").ok();
     let legacy_override = env::var("HAO_EDITOR_ALLOW_UNSIGNED_UPDATES").ok();
@@ -5620,7 +5620,7 @@ fn install_update(app: AppHandle, state: State<'_, AppState>) -> Result<Value, S
         )
     {
         return Ok(
-            json!({ "started": false, "message": "此版本沒有內建釘選的發布者 Authenticode 身分，release 模式拒絕執行 installer。" }),
+            json!({ "started": false, "message": "此版本没有内置钉选的发布者 Authenticode 身份，release 模式拒绝运行 installer。" }),
         );
     }
     let update_root = application_cache_root(&app)?.join("updates");
@@ -5635,9 +5635,9 @@ fn install_update(app: AppHandle, state: State<'_, AppState>) -> Result<Value, S
     }
     let confirmed = MessageDialog::new()
         .set_level(MessageLevel::Info)
-        .set_title("安裝更新")
+        .set_title("安装更新")
         .set_description(format!(
-            "安裝版本 {}？\n專案檔不會被移動。",
+            "安装版本 {}？\n项目档不会被移动。",
             string_field(&pending, "version")?
         ))
         .set_buttons(MessageButtons::YesNo)
@@ -5681,7 +5681,7 @@ fn install_update(app: AppHandle, state: State<'_, AppState>) -> Result<Value, S
         thread::sleep(Duration::from_millis(250));
         exit_handle.exit(0);
     });
-    Ok(json!({ "started": true, "message": "更新 installer 已啟動。" }))
+    Ok(json!({ "started": true, "message": "更新 installer 已启动。" }))
 }
 
 #[tauri::command]
@@ -5718,15 +5718,15 @@ fn run_gpu_compositor(runtime: &RuntimePaths, args: &[&Path]) -> Result<Value, S
     let output = command
         .creation_flags(0x08000000)
         .output()
-        .map_err(|error| format!("無法啟動原生 GPU compositor：{error}"))?;
+        .map_err(|error| format!("无法启动原生 GPU compositor：{error}"))?;
     if !output.status.success() {
         return Err(format!(
-            "原生 GPU compositor 失敗：{}",
+            "原生 GPU compositor 失败：{}",
             String::from_utf8_lossy(&output.stderr).trim()
         ));
     }
     serde_json::from_slice(&output.stdout)
-        .map_err(|error| format!("GPU compositor receipt 無效：{error}"))
+        .map_err(|error| format!("GPU compositor receipt 无效：{error}"))
 }
 
 struct ValidatedNativeAudioStage {
@@ -5750,35 +5750,35 @@ fn validate_native_audio_stage(
         || stage.get("mixExecutor").and_then(Value::as_str) != Some("hao-core-native-dag/v1")
         || stage.get("nativeGraphExecution").and_then(Value::as_bool) != Some(true)
     {
-        return Err("原生音訊預覽 stage receipt 不完整".into());
+        return Err("原生音频预览 stage receipt 不完整".into());
     }
     let preview_root = fs::canonicalize(runtime.cache_root.join("audio-preview"))
         .map(process_compatible_path)
-        .map_err(|error| format!("無法解析原生音訊預覽 cache：{error}"))?;
+        .map_err(|error| format!("无法解析原生音频预览 cache：{error}"))?;
     let raw_session_root = stage
         .get("sessionRoot")
         .and_then(Value::as_str)
-        .ok_or("原生音訊預覽 stage 缺少 sessionRoot")?;
+        .ok_or("原生音频预览 stage 缺少 sessionRoot")?;
     let session_root = fs::canonicalize(raw_session_root)
         .map(process_compatible_path)
-        .map_err(|error| format!("無法解析原生音訊預覽 session：{error}"))?;
+        .map_err(|error| format!("无法解析原生音频预览 session：{error}"))?;
     if session_root.parent() != Some(preview_root.as_path()) || !session_root.is_dir() {
-        return Err("原生音訊預覽 session 不是受管理 cache 的直接子目錄".into());
+        return Err("原生音频预览 session 不是受管理 cache 的直接子目录".into());
     }
     let raw_manifest = stage
         .get("manifestPath")
         .and_then(Value::as_str)
-        .ok_or("原生音訊預覽 stage 缺少 manifestPath")?;
+        .ok_or("原生音频预览 stage 缺少 manifestPath")?;
     let manifest_path = fs::canonicalize(raw_manifest)
         .map(process_compatible_path)
-        .map_err(|error| format!("無法解析原生音訊預覽 manifest：{error}"))?;
+        .map_err(|error| format!("无法解析原生音频预览 manifest：{error}"))?;
     if manifest_path.parent() != Some(session_root.as_path()) || !manifest_path.is_file() {
-        return Err("原生音訊預覽 manifest 不在受管理 session 內".into());
+        return Err("原生音频预览 manifest 不在受管理 session 内".into());
     }
     let manifest_bytes = stage
         .get("manifestBytes")
         .and_then(Value::as_u64)
-        .ok_or("原生音訊預覽 stage 缺少 manifestBytes")?;
+        .ok_or("原生音频预览 stage 缺少 manifestBytes")?;
     if manifest_bytes == 0
         || manifest_bytes > 1_048_576
         || fs::metadata(&manifest_path)
@@ -5786,59 +5786,59 @@ fn validate_native_audio_stage(
             .len()
             != manifest_bytes
     {
-        return Err("原生音訊預覽 manifest bytes 與 receipt 不一致".into());
+        return Err("原生音频预览 manifest bytes 与 receipt 不一致".into());
     }
     let manifest_sha256 = stage
         .get("manifestSha256")
         .and_then(Value::as_str)
         .filter(|value| value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit()))
-        .ok_or("原生音訊預覽 manifest SHA-256 不合法")?
+        .ok_or("原生音频预览 manifest SHA-256 不合法")?
         .to_ascii_lowercase();
     let managed_values = stage
         .get("managedPaths")
         .and_then(Value::as_array)
-        .ok_or("原生音訊預覽 stage 缺少 managedPaths")?;
+        .ok_or("原生音频预览 stage 缺少 managedPaths")?;
     if managed_values.len() < 2 || managed_values.len() > 9 {
-        return Err("原生音訊預覽 managed path 數量超出界線".into());
+        return Err("原生音频预览 managed path 数量超出界线".into());
     }
     let mut managed_set = BTreeSet::new();
     let mut managed_paths = Vec::with_capacity(managed_values.len());
     for value in managed_values {
-        let raw_path = value.as_str().ok_or("原生音訊預覽 managed path 不是字串")?;
+        let raw_path = value.as_str().ok_or("原生音频预览 managed path 不是字符串")?;
         let path = fs::canonicalize(raw_path)
             .map(process_compatible_path)
-            .map_err(|error| format!("無法解析原生音訊 managed file：{error}"))?;
+            .map_err(|error| format!("无法解析原生音频 managed file：{error}"))?;
         if path.parent() != Some(session_root.as_path())
             || !path.is_file()
             || !managed_set.insert(path.clone())
         {
-            return Err("原生音訊 managed file 越界、重複或不是檔案".into());
+            return Err("原生音频 managed file 越界、重复或不是文件".into());
         }
         managed_paths.push(path);
     }
     if !managed_set.contains(&manifest_path) {
-        return Err("原生音訊 manifest 未列入 managedPaths".into());
+        return Err("原生音频 manifest 未列入 managedPaths".into());
     }
     let source_pcm = stage
         .get("sourcePcm")
         .and_then(Value::as_array)
-        .ok_or("原生音訊 stage 缺少 sourcePcm")?;
+        .ok_or("原生音频 stage 缺少 sourcePcm")?;
     if source_pcm.is_empty() || source_pcm.len() + 1 != managed_paths.len() {
-        return Err("原生音訊 sourcePcm 與 managedPaths 數量不一致".into());
+        return Err("原生音频 sourcePcm 与 managedPaths 数量不一致".into());
     }
     let mut source_paths = BTreeSet::new();
     for source in source_pcm {
         let raw_path = source
             .get("path")
             .and_then(Value::as_str)
-            .ok_or("原生音訊 sourcePcm 缺少 path")?;
+            .ok_or("原生音频 sourcePcm 缺少 path")?;
         let path = fs::canonicalize(raw_path)
             .map(process_compatible_path)
-            .map_err(|error| format!("無法解析原生音訊 source PCM：{error}"))?;
+            .map_err(|error| format!("无法解析原生音频 source PCM：{error}"))?;
         let bytes = source
             .get("bytes")
             .and_then(Value::as_u64)
-            .ok_or("原生音訊 sourcePcm 缺少 bytes")?;
+            .ok_or("原生音频 sourcePcm 缺少 bytes")?;
         let hash_valid = source
             .get("sha256")
             .and_then(Value::as_str)
@@ -5857,11 +5857,11 @@ fn validate_native_audio_stage(
                 != bytes
             || !hash_valid
         {
-            return Err("原生音訊 sourcePcm identity 或 bytes 不一致".into());
+            return Err("原生音频 sourcePcm identity 或 bytes 不一致".into());
         }
     }
     let directory_entries = fs::read_dir(&session_root)
-        .map_err(|error| format!("無法盤點原生音訊 session：{error}"))?
+        .map_err(|error| format!("无法盘点原生音频 session：{error}"))?
         .map(|entry| {
             entry
                 .map_err(|error| error.to_string())
@@ -5870,14 +5870,14 @@ fn validate_native_audio_stage(
         })
         .collect::<Result<BTreeSet<_>, _>>()?;
     if directory_entries != managed_set {
-        return Err("原生音訊 session 含未申報或缺少的檔案".into());
+        return Err("原生音频 session 含未申报或缺少的文件".into());
     }
     let timeline_start = stage
         .get("timelineStartSeconds")
         .and_then(Value::as_f64)
-        .ok_or("原生音訊預覽 stage 缺少 timelineStartSeconds")?;
+        .ok_or("原生音频预览 stage 缺少 timelineStartSeconds")?;
     if !timeline_start.is_finite() || timeline_start < 0.0 {
-        return Err("原生音訊預覽 timeline start 不合法".into());
+        return Err("原生音频预览 timeline start 不合法".into());
     }
     Ok(ValidatedNativeAudioStage {
         manifest_path,
@@ -5917,7 +5917,7 @@ fn public_native_audio_stage(stage: &Value) -> Value {
 fn validate_native_mix_event(event: &Value, manifest_sha256: &str) -> Result<(), String> {
     let mix = event
         .get("nativeMix")
-        .ok_or("hao-core 原生音訊事件缺少 nativeMix receipt")?;
+        .ok_or("hao-core 原生音频事件缺少 nativeMix receipt")?;
     if mix.get("schema").and_then(Value::as_str)
         != Some("editkin.native-audio-preview-mix-receipt/v1")
         || mix.get("status").and_then(Value::as_str) != Some("GREEN")
@@ -5926,7 +5926,7 @@ fn validate_native_mix_event(event: &Value, manifest_sha256: &str) -> Result<(),
         || mix.get("nativeGraphExecution").and_then(Value::as_bool) != Some(true)
         || mix.get("manifestSha256").and_then(Value::as_str) != Some(manifest_sha256)
     {
-        return Err("hao-core native mix receipt 與 staged manifest 不一致".into());
+        return Err("hao-core native mix receipt 与 staged manifest 不一致".into());
     }
     Ok(())
 }
@@ -5946,7 +5946,7 @@ fn validate_native_audio_event_schema(event: &Value) -> Result<(), String> {
     ) {
         Ok(())
     } else {
-        Err("原生音訊預覽事件 schema 不受支援".into())
+        Err("原生音频预览事件 schema 不受支持".into())
     }
 }
 
@@ -5958,14 +5958,14 @@ fn start_native_audio_preview_process(
 ) -> Result<NativeAudioPreviewProcess, String> {
     if !runtime.native_core.is_file() {
         return Err(format!(
-            "找不到原生音訊 runtime：{}",
+            "找不到原生音频 runtime：{}",
             runtime.native_core.display()
         ));
     }
     let validated = validate_native_audio_stage(runtime, &stage)?;
     let events = Arc::new(audio_preview_events::EventMailbox::with_timeline_window(
         validated.timeline_start,
-        stage["durationSeconds"].as_f64().ok_or("原生音訊 stage 缺少時長")?,
+        stage["durationSeconds"].as_f64().ok_or("原生音频 stage 缺少时长")?,
     )?);
     let mut child = Command::new(&runtime.native_core)
         .arg("audio-preview-mix-play")
@@ -5976,16 +5976,16 @@ fn start_native_audio_preview_process(
         .stderr(Stdio::piped())
         .creation_flags(0x08000000)
         .spawn()
-        .map_err(|error| format!("無法啟動原生音訊預覽：{error}"))?;
+        .map_err(|error| format!("无法启动原生音频预览：{error}"))?;
     let Some(stdout) = child.stdout.take() else {
         let _ = child.kill();
         let _ = child.wait();
-        return Err("原生音訊預覽沒有 stdout".into());
+        return Err("原生音频预览没有 stdout".into());
     };
     let Some(stderr) = child.stderr.take() else {
         let _ = child.kill();
         let _ = child.wait();
-        return Err("原生音訊預覽沒有 stderr".into());
+        return Err("原生音频预览没有 stderr".into());
     };
     let stderr_text = Arc::new(Mutex::new(String::new()));
     let stderr_target = Arc::clone(&stderr_text);
@@ -6014,12 +6014,12 @@ fn start_native_audio_preview_process(
                 let Some(event) = audio_preview_events::read_event(&mut reader)? else {
                     if latest.snapshot()?.as_ref().is_some_and(|value| value["event"] == "ended") { return Ok(None); }
                     let detail = stderr_text.lock().ok().map(|value| value.clone()).unwrap_or_default();
-                    return Err(if detail.trim().is_empty() { "原生音訊預覽事件流已關閉".into() } else { detail });
+                    return Err(if detail.trim().is_empty() { "原生音频预览事件流已关闭".into() } else { detail });
                 };
                 if first_sender.is_some() {
                     if event["schema"] != "editkin.native-audio-preview-event/v1" || event["event"] != "started"
                         || !event["timelineStartSeconds"].as_f64().is_some_and(|value| (value-origin).abs() <= 1e-6) {
-                        return Err("原生音訊預覽沒有回傳一致的 started receipt".into());
+                        return Err("原生音频预览没有回传一致的 started receipt".into());
                     }
                 } else {
                     validate_native_audio_event_schema(&event)?;
@@ -6057,12 +6057,12 @@ fn start_native_audio_preview_process(
         Err(mpsc::RecvTimeoutError::Timeout) => {
             let _ = child.kill();
             let _ = child.wait();
-            return Err("原生音訊預覽啟動逾時".into());
+            return Err("原生音频预览启动超时".into());
         }
         Err(mpsc::RecvTimeoutError::Disconnected) => {
             let _ = child.kill();
             let _ = child.wait();
-            return Err("原生音訊預覽啟動通道中斷".into());
+            return Err("原生音频预览启动信道中断".into());
         }
     };
     let first_result = (|| -> Result<Value, String> {
@@ -6070,13 +6070,13 @@ fn start_native_audio_preview_process(
         let started_timeline = first
             .get("timelineStartSeconds")
             .and_then(Value::as_f64)
-            .ok_or("hao-core 原生音訊預覽 started receipt 缺少 timelineStartSeconds")?;
+            .ok_or("hao-core 原生音频预览 started receipt 缺少 timelineStartSeconds")?;
         if first.get("schema").and_then(Value::as_str)
             != Some("editkin.native-audio-preview-event/v1")
             || first.get("event").and_then(Value::as_str) != Some("started")
             || (started_timeline - validated.timeline_start).abs() > 1e-6
         {
-            return Err("原生音訊預覽沒有回傳一致的 started receipt".into());
+            return Err("原生音频预览没有回传一致的 started receipt".into());
         }
         validate_native_mix_event(&first, &validated.manifest_sha256)?;
         Ok(first)
@@ -6115,15 +6115,15 @@ async fn start_native_audio_preview(
     on_event: Option<tauri::ipc::JavaScriptChannelId>,
 ) -> Result<Value, String> {
     if !timeline_start_seconds.is_finite() || timeline_start_seconds < 0.0 {
-        return Err("原生音訊預覽起點不合法".into());
+        return Err("原生音频预览起点不合法".into());
     }
-    if state.resident_audio.is_active() {return Err("常駐音訊尚未關閉；拒絕重疊播放".into());}
+    if state.resident_audio.is_active() {return Err("常驻音频尚未关闭；拒绝重叠播放".into());}
     // Optional channels use the deserializable ID and the invoking WebView;
     // Option<Channel<_>> does not implement Tauri's CommandArg contract.
     let on_event = on_event.map(|id| id.channel_on(webview));
     let runtime = runtime_paths(&app)?;
     let (generation, previous) = {
-        let mut slot = state.audio_preview.lock().map_err(|_| "原生音訊預覽 lock poisoned".to_string())?;
+        let mut slot = state.audio_preview.lock().map_err(|_| "原生音频预览 lock poisoned".to_string())?;
         (state.audio_preview_generation.fetch_add(1, Ordering::AcqRel) + 1, slot.take())
     };
     tauri::async_runtime::spawn_blocking(move || drop(previous)).await.map_err(|error| error.to_string())?;
@@ -6139,7 +6139,7 @@ async fn start_native_audio_preview(
     .await?;
     if state.audio_preview_generation.load(Ordering::Acquire) != generation || state.resident_audio.is_active() {
         remove_native_audio_stage(&runtime, &stage);
-        return Err("原生音訊預覽已被較新的播放要求取代".into());
+        return Err("原生音频预览已被较新的播放要求取代".into());
     }
     let cleanup_runtime = runtime.clone();
     let cleanup_stage = stage.clone();
@@ -6155,11 +6155,11 @@ async fn start_native_audio_preview(
             return Err(error);
         }
     };
-    let mut slot = state.audio_preview.lock().map_err(|_| "原生音訊預覽 lock poisoned".to_string())?;
+    let mut slot = state.audio_preview.lock().map_err(|_| "原生音频预览 lock poisoned".to_string())?;
     if state.audio_preview_generation.load(Ordering::Acquire) != generation || state.resident_audio.is_active() {
         drop(slot);
         tauri::async_runtime::spawn_blocking(move || drop(process));
-        return Err("原生音訊預覽已被較新的播放要求取代".into());
+        return Err("原生音频预览已被较新的播放要求取代".into());
     }
     let result = json!({
         "native": true,
@@ -6195,7 +6195,7 @@ async fn open_resident_audio(app: AppHandle, webview: tauri::Webview, on_event: 
 }
 #[tauri::command]
 async fn replace_resident_audio(app: AppHandle, owner_id:u64, project:Value, timeline_start_seconds:f64) -> Result<Value,String> {
-    if !timeline_start_seconds.is_finite() || !(0.0..86400.0).contains(&timeline_start_seconds){return Err("音訊跳轉位置不合法".into());}
+    if !timeline_start_seconds.is_finite() || !(0.0..86400.0).contains(&timeline_start_seconds){return Err("音频跳转位置不合法".into());}
     let runtime=runtime_paths(&app)?;let services=app.state::<AppState>().services.clone();
     let submitted=project.clone();
     let ticket=app.state::<AppState>().resident_audio.replace(owner_id,project,move|generation|{
@@ -6223,7 +6223,7 @@ fn native_audio_preview_status(state: State<'_, AppState>) -> Result<Value, Stri
     let mut slot = state
         .audio_preview
         .lock()
-        .map_err(|_| "原生音訊預覽 lock poisoned".to_string())?;
+        .map_err(|_| "原生音频预览 lock poisoned".to_string())?;
     let Some(process) = slot.as_mut() else {
         return Ok(json!({ "active": false }));
     };
@@ -6238,7 +6238,7 @@ fn native_audio_preview_status(state: State<'_, AppState>) -> Result<Value, Stri
     let exited = process
         .child
         .try_wait()
-        .map_err(|error| format!("無法查詢原生音訊預覽 process：{error}"))?
+        .map_err(|error| format!("无法查找原生音频预览 process：{error}"))?
         .is_some();
     let ended = process.last_event.get("event").and_then(Value::as_str) == Some("ended");
     let result = json!({
@@ -6260,7 +6260,7 @@ async fn stop_native_audio_preview(app: AppHandle, expected_generation: Option<u
     let mut slot = state
         .audio_preview
         .lock()
-        .map_err(|_| "原生音訊預覽 lock poisoned".to_string())?;
+        .map_err(|_| "原生音频预览 lock poisoned".to_string())?;
     if expected_generation.is_some_and(|expected| state.audio_preview_generation.load(Ordering::Acquire) != expected) {
         return Ok(json!({"active":slot.is_some(),"stopped":false,"superseded":true}));
     }
@@ -6586,11 +6586,11 @@ async fn load_gpu_engine_preview_session(
             .and_then(Value::as_array)
             .ok_or("Common engine graph 缺少 nodes")?;
         if nodes.is_empty() || nodes.len() > 256 {
-            return Err("Common engine graph node 數必須是 1..=256".into());
+            return Err("Common engine graph node 数必须是 1..=256".into());
         }
         let bindings = asset_bindings
             .as_object()
-            .ok_or("Common engine graph assetBindings 必須是 object")?;
+            .ok_or("Common engine graph assetBindings 必须是 object")?;
         if bindings.len() > 64
             || bindings.values().any(|value| {
                 value.as_str().is_none_or(|path| {
@@ -6598,7 +6598,7 @@ async fn load_gpu_engine_preview_session(
                 })
             })
         {
-            return Err("Common engine graph assetBindings 含無效媒體路徑".into());
+            return Err("Common engine graph assetBindings 含无效媒体路径".into());
         }
         let runtime = runtime_paths(&app)?;
         with_gpu_preview_inputs(&app, &[&graph, &asset_bindings], |paths| {
@@ -6678,11 +6678,11 @@ async fn load_gpu_engine_video_preview_session(
             .and_then(Value::as_array)
             .ok_or("Common video engine graph 缺少 nodes")?;
         if nodes.is_empty() {
-            return Err("Common video engine graph nodes 不得為空".into());
+            return Err("Common video engine graph nodes 不得为空".into());
         }
         let bindings = asset_bindings
             .as_object()
-            .ok_or("Common video engine graph assetBindings 必須是 object")?;
+            .ok_or("Common video engine graph assetBindings 必须是 object")?;
         if !engine_video_binding_keys_match(nodes, bindings)
             || bindings.values().any(|value| {
                 value.as_str().is_none_or(|path| {
@@ -6690,7 +6690,7 @@ async fn load_gpu_engine_video_preview_session(
                 })
             })
         {
-            return Err("Common video engine graph 必須精確綁定所有有效的本機影片檔".into());
+            return Err("Common video engine graph 必须精确绑定所有有效的本机视频档".into());
         }
         let runtime = runtime_paths(&app)?;
         let effect_bindings = service_request(
@@ -6706,7 +6706,7 @@ async fn load_gpu_engine_video_preview_session(
                 .and_then(Value::as_object)
                 .is_none_or(|bindings| bindings.len() > 64)
         {
-            return Err("GPU effect binding resolver 回傳不合法".into());
+            return Err("GPU effect binding resolver 回传不合法".into());
         }
         let receipt = with_gpu_preview_inputs(&app, &[&graph, &asset_bindings, &effect_bindings], |paths| {
             let graph_path = &paths[0];
@@ -6743,7 +6743,7 @@ async fn present_gpu_engine_video_preview_frame(
         let state = app.state::<AppState>();
         validate_gpu_session_id(&session_id)?;
         if !tolerance_seconds.is_finite() || tolerance_seconds <= 0.0 || tolerance_seconds > 0.25 {
-            return Err("Common video engine graph 同步容差必須介於 0 到 0.25 秒".into());
+            return Err("Common video engine graph 同步容差必须介于 0 到 0.25 秒".into());
         }
         let runtime = runtime_paths(&app)?;
         let receipt = with_resident_gpu(&runtime, &state, |process| {
@@ -6796,9 +6796,9 @@ async fn update_gpu_preview_properties(
         let runtime = runtime_paths(&app)?;
         let params = params
             .as_array()
-            .ok_or("GPU property buffer 必須是 array")?;
+            .ok_or("GPU property buffer 必须是 array")?;
         if params.is_empty() || params.len() > 64 {
-            return Err("GPU property buffer layer 數必須是 1..=64".into());
+            return Err("GPU property buffer layer 数必须是 1..=64".into());
         }
         with_resident_gpu(&runtime, &state, |process| {
             resident_gpu_request(
@@ -6859,9 +6859,9 @@ async fn open_gpu_video_preview_session(
         let state = app.state::<AppState>();
         validate_gpu_session_id(&session_id)?;
         let input_path = fs::canonicalize(&input_path)
-            .map_err(|error| format!("影片路徑不存在或無法讀取：{error}"))?;
+            .map_err(|error| format!("视频路径不存在或无法读取：{error}"))?;
         if !input_path.is_file() {
-            return Err("GPU 影片預覽輸入必須是檔案".into());
+            return Err("GPU 视频预览输入必须是文件".into());
         }
         let runtime = runtime_paths(&app)?;
         with_resident_gpu(&runtime, &state, |process| {
@@ -6915,10 +6915,10 @@ async fn decode_gpu_video_preview_at_time(
         let state = app.state::<AppState>();
         validate_gpu_session_id(&session_id)?;
         if !time_seconds.is_finite() || time_seconds < 0.0 {
-            return Err("GPU 影片預覽主時鐘時間必須是有限的非負數".into());
+            return Err("GPU 视频预览主时钟时间必须是有限的非负数".into());
         }
         if !tolerance_seconds.is_finite() || tolerance_seconds <= 0.0 || tolerance_seconds > 0.25 {
-            return Err("GPU 影片預覽同步容差必須介於 0 到 0.25 秒".into());
+            return Err("GPU 视频预览同步容差必须介于 0 到 0.25 秒".into());
         }
         let runtime = runtime_paths(&app)?;
         let output_path = gpu_preview_frame_path(&app, &session_id, gpu_preview_cache::FrameKind::Video)?;
@@ -6957,10 +6957,10 @@ async fn stage_gpu_video_preview_at_time(
         let state = app.state::<AppState>();
         validate_gpu_session_id(&session_id)?;
         if !time_seconds.is_finite() || time_seconds < 0.0 {
-            return Err("GPU 影片 staging 主時鐘時間必須是有限的非負數".into());
+            return Err("GPU 视频 staging 主时钟时间必须是有限的非负数".into());
         }
         if !tolerance_seconds.is_finite() || tolerance_seconds <= 0.0 || tolerance_seconds > 0.25 {
-            return Err("GPU 影片 staging 同步容差必須介於 0 到 0.25 秒".into());
+            return Err("GPU 视频 staging 同步容差必须介于 0 到 0.25 秒".into());
         }
         let runtime = runtime_paths(&app)?;
         let receipt = with_resident_gpu(&runtime, &state, |process| {
@@ -6983,13 +6983,13 @@ async fn stage_gpu_video_preview_at_time(
 
 fn validate_gpu_surface_bounds(x: f64, y: f64, width: f64, height: f64) -> Result<(), String> {
     if !x.is_finite() || !y.is_finite() || !width.is_finite() || !height.is_finite() {
-        return Err("GPU 預覽表面座標必須是有限數字".into());
+        return Err("GPU 预览表面座标必须是有限数字".into());
     }
     if width <= 0.0 || height <= 0.0 || width > 8192.0 || height > 8192.0 {
-        return Err("GPU 預覽表面尺寸必須介於 0 到 8192 CSS 像素".into());
+        return Err("GPU 预览表面尺寸必须介于 0 到 8192 CSS 像素".into());
     }
     if x.abs() > 8192.0 || y.abs() > 8192.0 {
-        return Err("GPU 預覽表面座標超出支援範圍".into());
+        return Err("GPU 预览表面座标超出支持范围".into());
     }
     Ok(())
 }
@@ -7010,17 +7010,17 @@ async fn bind_gpu_preview_surface(
         validate_gpu_surface_bounds(x, y, width, height)?;
         let surface_color_space = surface_color_space.unwrap_or_else(|| "srgb".into());
         if surface_color_space != "srgb" && surface_color_space != "rec2100_pq_1000" {
-            return Err("GPU 預覽表面僅接受 srgb 或 rec2100_pq_1000 色彩傳輸".into());
+            return Err("GPU 预览表面仅接受 srgb 或 rec2100_pq_1000 色彩传输".into());
         }
         let window = app
             .get_webview_window("main")
-            .ok_or("找不到 Editkin 主視窗")?;
+            .ok_or("找不到 Editkin 主窗口")?;
         let scale = window
             .scale_factor()
-            .map_err(|error| format!("無法取得主視窗 DPI：{error}"))?;
+            .map_err(|error| format!("无法取得主窗口 DPI：{error}"))?;
         let client_origin = window
             .inner_position()
-            .map_err(|error| format!("無法取得主視窗 client-area 位置：{error}"))?;
+            .map_err(|error| format!("无法取得主窗口 client-area 位置：{error}"))?;
         // The compositor is a separate hardened process. Making its HWND an owned window of a
         // different process can synchronously wedge CreateWindowEx on Windows, so the host reports
         // the real client-area screen origin and the compositor creates a no-activate companion
@@ -7036,7 +7036,7 @@ async fn bind_gpu_preview_surface(
             || physical_width > u32::MAX as f64
             || physical_height > u32::MAX as f64
         {
-            return Err("GPU 預覽表面實體座標溢位".into());
+            return Err("GPU 预览表面实体座标溢出".into());
         }
         let runtime = runtime_paths(&app)?;
         let mut receipt = with_resident_gpu(&runtime, &state, |process| {
@@ -7085,9 +7085,9 @@ fn bind_gpu_preview_surface(
         surface_color_space.as_deref(),
         None | Some("srgb") | Some("rec2100_pq_1000")
     ) {
-        return Err("GPU 預覽表面僅接受 srgb 或 rec2100_pq_1000 色彩傳輸".into());
+        return Err("GPU 预览表面仅接受 srgb 或 rec2100_pq_1000 色彩传输".into());
     }
-    Err("原生 GPU 預覽表面目前僅支援 Windows".into())
+    Err("原生 GPU 预览表面目前仅支持 Windows".into())
 }
 
 #[tauri::command]
@@ -7102,10 +7102,10 @@ async fn present_gpu_video_preview_at_time(
         let state = app.state::<AppState>();
         validate_gpu_session_id(&session_id)?;
         if !time_seconds.is_finite() || time_seconds < 0.0 {
-            return Err("GPU 原生預覽主時鐘時間必須是有限的非負數".into());
+            return Err("GPU 原生预览主时钟时间必须是有限的非负数".into());
         }
         if !tolerance_seconds.is_finite() || tolerance_seconds <= 0.0 || tolerance_seconds > 0.25 {
-            return Err("GPU 原生預覽同步容差必須介於 0 到 0.25 秒".into());
+            return Err("GPU 原生预览同步容差必须介于 0 到 0.25 秒".into());
         }
         let runtime = runtime_paths(&app)?;
         let receipt = with_resident_gpu(&runtime, &state, |process| {
@@ -7164,7 +7164,7 @@ async fn seek_gpu_video_preview_session(
         let state = app.state::<AppState>();
         validate_gpu_session_id(&session_id)?;
         if !time_seconds.is_finite() || time_seconds < 0.0 {
-            return Err("GPU 影片預覽定位時間必須是有限的非負數".into());
+            return Err("GPU 视频预览定位时间必须是有限的非负数".into());
         }
         let runtime = runtime_paths(&app)?;
         with_resident_gpu(&runtime, &state, |process| {
@@ -7234,7 +7234,7 @@ async fn render_gpu_composition(
     run_gpu_command(app, move |app| {
         let state = app.state::<AppState>();
         if graph.get("schema").and_then(Value::as_str) != Some("hao.gpu-render-graph/v1") {
-            return Err("GPU render graph schema 必須是 hao.gpu-render-graph/v1".into());
+            return Err("GPU render graph schema 必须是 hao.gpu-render-graph/v1".into());
         }
         let width = graph.get("width").and_then(Value::as_u64).unwrap_or(0);
         let height = graph.get("height").and_then(Value::as_u64).unwrap_or(0);
@@ -7243,10 +7243,10 @@ async fn render_gpu_composition(
             .and_then(Value::as_array)
             .ok_or("GPU render graph 缺少 layers")?;
         if !(1..=4096).contains(&width) || !(1..=4096).contains(&height) {
-            return Err("GPU render graph 尺寸必須介於 1..=4096".into());
+            return Err("GPU render graph 尺寸必须介于 1..=4096".into());
         }
         if layers.is_empty() || layers.len() > 64 {
-            return Err("GPU render graph 圖層數必須介於 1..=64".into());
+            return Err("GPU render graph 图层数必须介于 1..=64".into());
         }
         let runtime = runtime_paths(&app)?;
         let job_root = application_cache_root(&app)?
@@ -7293,7 +7293,7 @@ fn verify_agent_cli_identity(cli: &AgentCli) -> Result<(), String> {
             remote_file_identity_at_path(path).ok().flatten() != Some(*identity)
         })
     {
-        return Err("Agent CLI 執行檔／launcher identity 在檢查後改變；已拒絕啟動".into());
+        return Err("Agent CLI 运行档／launcher identity 在检查后改变；已拒绝启动".into());
     }
     Ok(())
 }
@@ -7351,7 +7351,7 @@ where
             .ok_or_else(|| format!("Remote Agent clean env {normalized} 不是 UTF-8"))?;
         if value_text.is_empty() || value_text.chars().any(char::is_control) {
             return Err(format!(
-                "Remote Agent clean env {normalized} 含空白或控制字元"
+                "Remote Agent clean env {normalized} 含空白或控制字符"
             ));
         }
         if normalized.ends_with("_PROXY") && remote_agent_proxy_has_credentials(value_text) {
@@ -7373,7 +7373,7 @@ fn remote_agent_clean_environment() -> Result<Vec<(OsString, OsString)>, String>
     )?;
     #[cfg(windows)]
     if !environment.iter().any(|(key, _)| key == "SYSTEMROOT") {
-        return Err("Remote Agent clean env 缺少 Windows SYSTEMROOT；拒絕繼承完整環境".into());
+        return Err("Remote Agent clean env 缺少 Windows SYSTEMROOT；拒绝继承完整环境".into());
     }
     Ok(environment)
 }
@@ -7550,9 +7550,9 @@ fn run_agent_cli_with_timeout_in_environment(
         environment,
         cli.command
             .parent()
-            .ok_or("Agent CLI 絕對路徑缺少 neutral cwd")?,
+            .ok_or("Agent CLI 绝对路径缺少 neutral cwd")?,
     )
-    .map_err(|error| format!("無法安全啟動 Agent CLI：{error}"))?;
+    .map_err(|error| format!("无法安全启动 Agent CLI：{error}"))?;
     drop(stdin);
     let (stdout_sender, stdout_receiver) = mpsc::sync_channel(1);
     let (stderr_sender, stderr_receiver) = mpsc::sync_channel(1);
@@ -7604,13 +7604,13 @@ fn run_agent_cli_with_timeout_in_environment(
     }
     let stdout = stdout_receiver
         .recv_timeout(Duration::from_secs(3))
-        .map_err(|_| "Agent CLI stdout drain 未在 bounded 期限內完成".to_string())?;
+        .map_err(|_| "Agent CLI stdout drain 未在 bounded 期限内完成".to_string())?;
     let stderr = stderr_receiver
         .recv_timeout(Duration::from_secs(3))
-        .map_err(|_| "Agent CLI stderr drain 未在 bounded 期限內完成".to_string())?;
+        .map_err(|_| "Agent CLI stderr drain 未在 bounded 期限内完成".to_string())?;
     if !cleanup_confirmed || termination_error.is_some() {
         return Err(format!(
-            "Agent CLI cleanup_unconfirmed；不宣稱子行程已停止{}",
+            "Agent CLI cleanup_unconfirmed；不宣称子行程已停止{}",
             termination_error
                 .as_deref()
                 .map(|error| format!("：{error}"))
@@ -7618,16 +7618,16 @@ fn run_agent_cli_with_timeout_in_environment(
         ));
     }
     if timed_out {
-        return Err("Agent CLI 在期限內沒有回應；整棵子行程已確認清理，未將此步驟視為成功".into());
+        return Err("Agent CLI 在期限内没有回应；整棵子行程已确认清理，未将此步骤视为成功".into());
     }
     if let Some(error) = wait_error {
-        return Err(format!("Agent CLI wait/cleanup 驗證失敗：{error}"));
+        return Err(format!("Agent CLI wait/cleanup 验证失败：{error}"));
     }
     if stdout.truncated || stderr.truncated {
-        return Err("Agent CLI 輸出超過 128 KiB 上限；整棵子行程已清理並 fail closed".into());
+        return Err("Agent CLI 输出超过 128 KiB 上限；整棵子行程已清理并 fail closed".into());
     }
     if stdout.read_error.is_some() || stderr.read_error.is_some() {
-        return Err("Agent CLI pipe 讀取失敗；整棵子行程已清理並 fail closed".into());
+        return Err("Agent CLI pipe 读取失败；整棵子行程已清理并 fail closed".into());
     }
     Ok(AgentCliOutput {
         success: exit_code == Some(0),
@@ -7918,7 +7918,7 @@ fn base_agent_environment(
             })
         })
         .filter(|path| path.is_file())
-        .ok_or("找不到最新版 video-autopilot SKILL.md；Editkin 不會在缺少規則真相時假裝已連線")?;
+        .ok_or("找不到最新版 video-autopilot SKILL.md；Editkin 不会在缺少规则真相时假装已连接")?;
     Ok(vec![
         ("ELECTRON_RUN_AS_NODE".to_string(), "1".to_string()),
         (
@@ -7983,15 +7983,15 @@ fn remote_only_agent_environment(
     consent_revision: &str,
 ) -> Result<Vec<(String, String)>, String> {
     let state_root = fs::canonicalize(agent_state_root)
-        .map_err(|error| format!("Remote-only Agent state root 無法 canonicalize：{error}"))?;
+        .map_err(|error| format!("Remote-only Agent state root 无法 canonicalize：{error}"))?;
     let workspace = fs::canonicalize(workspace)
-        .map_err(|error| format!("Remote-only workspace 無法 canonicalize：{error}"))?;
+        .map_err(|error| format!("Remote-only workspace 无法 canonicalize：{error}"))?;
     if !state_root.is_absolute()
         || !workspace.is_absolute()
         || !valid_remote_agent_job_id(job_id)
         || consent_revision != REMOTE_AGENT_CONSENT_REVISION
     {
-        return Err("Remote-only MCP 路徑／job／consent binding 不合法".into());
+        return Err("Remote-only MCP 路径／job／consent binding 不合法".into());
     }
     Ok(vec![
         ("ELECTRON_RUN_AS_NODE".into(), "1".into()),
@@ -8018,7 +8018,7 @@ fn inspect_agent_target_status(target: &str) -> Value {
             "target": target, "available": false, "configured": false,
             "exactConfiguration": false, "health": "missing",
             "loginReady": false, "launchReady": false, "directLaunchReady": false,
-            "launcherReason": "找不到已安裝的 CLI"
+            "launcherReason": "找不到已安装的 CLI"
         });
     };
     let parsed = match RemoteAgentTarget::parse(target) {
@@ -8039,11 +8039,11 @@ fn inspect_agent_target_status(target: &str) -> Value {
         login_ready == Some(true)
     };
     let launcher_reason = if direct_launch_ready {
-        "已用 clean settings 驗證登入；可注入 Editkin frozen MCP 啟動"
+        "已用 clean settings 验证登录；可注入 Editkin frozen MCP 启动"
     } else if parsed == RemoteAgentTarget::Codex {
-        "Codex CLI 尚無法關閉全域 AGENTS.md；請使用可見 Codex 工作階段連接 Editkin MCP，內部自動啟動已安全停用"
+        "Codex CLI 尚无法关闭全域 AGENTS.md；请使用可见 Codex 工作阶段连接 Editkin MCP，内部自动启动已安全停用"
     } else {
-        "Claude clean auth probe 未通過；Editkin 只檢查並立即丟棄 loggedIn 狀態，不要求、讀取或保存 key、token、cookie、密碼"
+        "Claude clean auth probe 未通过；Editkin 只检查并立即丢弃 loggedIn 状态，不要求、读取或保存 key、token、cookie、密码"
     };
     let launcher_path = cli
         .prefix_args
@@ -8093,7 +8093,7 @@ fn inspect_agent_connections_blocking(app: AppHandle) -> Result<Value, String> {
 async fn inspect_agent_connections(app: AppHandle) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || inspect_agent_connections_blocking(app))
         .await
-        .map_err(|error| format!("Agent 連線背景檢查失敗：{error}"))?
+        .map_err(|error| format!("Agent 连接背景检查失败：{error}"))?
 }
 
 #[derive(Clone, Deserialize)]
@@ -8232,14 +8232,14 @@ fn ensure_remote_setup_agent_launch_state(
         Some(PendingRemoteSetupRecord::Legacy(_))
             | Some(PendingRemoteSetupRecord::LegacyProviderProposal)
     ) {
-        return Err("Remote 舊版確認單缺少價格、配額、權限、來源與 digest；請安全遷移或丟棄，不能重跑 AI 覆寫".into());
+        return Err("Remote 旧版确认单缺少价格、配额、权限、来源与 digest；请安全迁移或丢弃，不能重跑 AI 覆写".into());
     }
     if environment_configured {
-        return Err("Remote 已由環境變數設定；這是 Editkin 外部唯讀來源，不可再啟動 AI proposal 造成 split-brain".into());
+        return Err("Remote 已由环境变量设置；这是 Editkin 外部唯读来源，不可再启动 AI proposal 造成 split-brain".into());
     }
     if configured || candidate {
         return Err(
-            "Remote 已有正式設定或桌面核准候選；不可再啟動 AI proposal 覆寫目前狀態".into(),
+            "Remote 已有正式设置或桌面核准候选；不可再启动 AI proposal 覆写目前状态".into(),
         );
     }
     Ok(())
@@ -8571,7 +8571,7 @@ fn remote_provider_proposal_digest(proposal: &RemoteProviderProposal) -> Result<
         proposal.expires_at_ms
     ]);
     let bytes = serde_json::to_vec(&identity)
-        .map_err(|error| format!("Remote provider proposal digest encode 失敗：{error}"))?;
+        .map_err(|error| format!("Remote provider proposal digest encode 失败：{error}"))?;
     let mut hasher = Sha256::new();
     hasher.update(bytes);
     Ok(format!("{:x}", hasher.finalize()))
@@ -8605,7 +8605,7 @@ fn remote_provider_action_plan_digest(proposal: &RemoteProviderProposal) -> Resu
         proposal.cancellation_or_deletion_consequences,
     ]);
     let bytes = serde_json::to_vec(&identity)
-        .map_err(|error| format!("Remote provider action plan digest encode 失敗：{error}"))?;
+        .map_err(|error| format!("Remote provider action plan digest encode 失败：{error}"))?;
     let mut hasher = Sha256::new();
     hasher.update(bytes);
     Ok(format!("{:x}", hasher.finalize()))
@@ -8717,7 +8717,7 @@ fn parse_remote_provider_proposal(value: Value) -> Result<RemoteProviderProposal
         || !timestamps_valid
         || remote_provider_proposal_digest(&proposal)? != proposal.proposal_digest
     {
-        return Err("Remote provider proposal 未通過 closed-world identity／來源／價格／timestamp／digest 驗證".into());
+        return Err("Remote provider proposal 未通过 closed-world identity／来源／价格／timestamp／digest 验证".into());
     }
     Ok(proposal)
 }
@@ -8733,13 +8733,13 @@ fn parse_pending_remote_setup_record(value: Value) -> Result<PendingRemoteSetupR
         Some("editkin.remote-setup-confirmation/v1") => {
             parse_pending_remote_agent_setup(value).map(PendingRemoteSetupRecord::Legacy)
         }
-        _ => Err("Remote AI pending state schema 不受支援；已 fail closed".into()),
+        _ => Err("Remote AI pending state schema 不受支持；已 fail closed".into()),
     }
 }
 
 fn parse_pending_remote_agent_setup(value: Value) -> Result<PendingRemoteAgentSetup, String> {
     let pending = serde_json::from_value::<PendingRemoteAgentSetup>(value)
-        .map_err(|error| format!("Remote AI 確認單格式不合法：{error}"))?;
+        .map_err(|error| format!("Remote AI 确认单格式不合法：{error}"))?;
     if pending.schema != "editkin.remote-setup-confirmation/v1"
         || !valid_candidate_revision(&pending.confirmation_id)
         || pending.transport != "https-tunnel"
@@ -8762,7 +8762,7 @@ fn parse_pending_remote_agent_setup(value: Value) -> Result<PendingRemoteAgentSe
                 .contains(&value)
             })
     {
-        return Err("Remote AI 確認單未通過 closed-world 驗證".into());
+        return Err("Remote AI 确认单未通过 closed-world 验证".into());
     }
     Ok(pending)
 }
@@ -8842,7 +8842,7 @@ impl Drop for RemoteAgentRunGuard<'_> {
                 "consentRevision": self.consent_revision.as_str(),
                 "target": self.target.id(),
                 "status": "failed",
-                "message": "Remote AI 在完成 durable receipt 前中止；無法證明任何設定進度，請安全重試。",
+                "message": "Remote AI 在完成 durable receipt 前中止；无法证明任何设置进度，请安全重试。",
                 "providerId": null,
                 "proposalRevision": null,
                 "proposalDigest": null,
@@ -8971,17 +8971,17 @@ fn ensure_plain_remote_agent_directory(path: &Path, label: &str) -> Result<(), S
     match fs::symlink_metadata(path) {
         Ok(metadata) => {
             if !metadata.is_dir() || remote_agent_directory_is_link(&metadata) {
-                return Err(format!("{label} 必須是本機一般資料夾；link/reparse 已拒絕"));
+                return Err(format!("{label} 必须是本机一般文件夹；link/reparse 已拒绝"));
             }
         }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            fs::create_dir(path).map_err(|error| format!("無法建立 {label}：{error}"))?;
+            fs::create_dir(path).map_err(|error| format!("无法创建 {label}：{error}"))?;
             let metadata = fs::symlink_metadata(path).map_err(|error| error.to_string())?;
             if !metadata.is_dir() || remote_agent_directory_is_link(&metadata) {
-                return Err(format!("{label} 建立後不是本機一般資料夾"));
+                return Err(format!("{label} 创建后不是本机一般文件夹"));
             }
         }
-        Err(error) => return Err(format!("無法驗證 {label}：{error}")),
+        Err(error) => return Err(format!("无法验证 {label}：{error}")),
     }
     Ok(())
 }
@@ -8991,22 +8991,22 @@ fn dedicated_remote_agent_workspace(
 ) -> Result<agent_setup::AgentWorkspace, String> {
     let app_root = application_data_root(app)?;
     if !app_root.is_absolute() {
-        return Err("Remote Agent AppData root 不是絕對路徑".into());
+        return Err("Remote Agent AppData root 不是绝对路径".into());
     }
     if !app_root.exists() {
         fs::create_dir_all(&app_root)
-            .map_err(|error| format!("無法建立 Remote Agent AppData root：{error}"))?;
+            .map_err(|error| format!("无法创建 Remote Agent AppData root：{error}"))?;
     }
     ensure_plain_remote_agent_directory(&app_root, "Remote Agent AppData root")?;
     let remote_root = app_root.join("mobile-remote");
     ensure_plain_remote_agent_directory(&remote_root, "Remote Agent state root")?;
     let workspace_path = remote_root.join("remote-agent-workspace");
-    ensure_plain_remote_agent_directory(&workspace_path, "Remote Agent 專用工作資料夾")?;
+    ensure_plain_remote_agent_directory(&workspace_path, "Remote Agent 专用工作文件夹")?;
     let canonical_app_root = fs::canonicalize(&app_root).map_err(|error| error.to_string())?;
     let canonical_workspace =
         fs::canonicalize(&workspace_path).map_err(|error| error.to_string())?;
     if !canonical_workspace.starts_with(&canonical_app_root) {
-        return Err("Remote Agent 專用工作資料夾逃出 Editkin AppData；已 fail closed".into());
+        return Err("Remote Agent 专用工作文件夹逃出 Editkin AppData；已 fail closed".into());
     }
     if fs::read_dir(&canonical_workspace)
         .map_err(|error| error.to_string())?
@@ -9015,10 +9015,10 @@ fn dedicated_remote_agent_workspace(
         .map_err(|error| error.to_string())?
         .is_some()
     {
-        return Err("Remote Agent 專用工作資料夾不是空白；請清空後重試".into());
+        return Err("Remote Agent 专用工作文件夹不是空白；请清空后重试".into());
     }
     selected_agent_workspace(Some(&canonical_workspace))?
-        .ok_or_else(|| "Remote Agent 專用工作資料夾無法 canonicalize".to_string())
+        .ok_or_else(|| "Remote Agent 专用工作文件夹无法 canonicalize".to_string())
 }
 
 fn launch_remote_setup_agent_blocking(
@@ -9029,20 +9029,20 @@ fn launch_remote_setup_agent_blocking(
     scope_confirmed: bool,
 ) -> Result<Value, String> {
     if !valid_remote_agent_job_id(&job_id) {
-        return Err("Remote AI jobId 必須是 32 位 lowercase hex".into());
+        return Err("Remote AI jobId 必须是 32 位 lowercase hex".into());
     }
     if consent_revision != REMOTE_AGENT_CONSENT_REVISION {
-        return Err("Remote AI consent revision 已過期；請重新閱讀並勾選授權".into());
+        return Err("Remote AI consent revision 已过期；请重新阅读并勾选授权".into());
     }
     if !scope_confirmed {
-        return Err("必須先確認 AI 只能處理 Remote；Editkin 只檢查並立即丟棄 loggedIn 狀態，不要求、讀取或保存 key、token、cookie、密碼，CLI 只沿用自己的既有登入，才能啟動".into());
+        return Err("必须先确认 AI 只能处理 Remote；Editkin 只检查并立即丢弃 loggedIn 状态，不要求、读取或保存 key、token、cookie、密码，CLI 只沿用自己的既有登录，才能启动".into());
     }
     if !cfg!(windows) {
-        return Err("這個 agent launcher 目前只有 Windows internal candidate；Mac 尚未驗證".into());
+        return Err("这个 agent launcher 目前只有 Windows internal candidate；Mac 尚未验证".into());
     }
     let target = RemoteAgentTarget::parse(&target_text)?;
     if target == RemoteAgentTarget::Codex && !CODEX_DIRECT_LAUNCH_INSTRUCTION_ISOLATION_SUPPORTED {
-        return Err("Codex CLI 目前無法停用 CODEX_HOME 全域 AGENTS.md；為避免未授權指令進入 Remote-only 工作，Editkin 已停用 Codex 內部自動啟動。請改用可見 Codex 工作階段連接 Editkin MCP，或使用 Claude Code 安全啟動。".into());
+        return Err("Codex CLI 目前无法停用 CODEX_HOME 全域 AGENTS.md；为避免未授权指令进入 Remote-only 工作，Editkin 已停用 Codex 内部自动启动。请改用可见 Codex 工作阶段连接 Editkin MCP，或使用 Claude Code 安全启动。".into());
     }
     ensure_remote_setup_agent_launchable(&app)?;
     let state = app.state::<AppState>();
@@ -9057,7 +9057,7 @@ fn launch_remote_setup_agent_blocking(
         .join(format!("{job_id}.json"));
     let status_path = remote_root.join("agent-launch-status.json");
     if remote_file_identity_at_path(&receipt_path)?.is_some() {
-        return Err("Remote AI job receipt 已存在；拒絕重播同一 jobId".into());
+        return Err("Remote AI job receipt 已存在；拒绝重播同一 jobId".into());
     }
     write_remote_json_create_new(
         &reservation_path,
@@ -9070,14 +9070,14 @@ fn launch_remote_setup_agent_blocking(
             "reservedAtMs": controller_started_at_ms
         }),
     )
-    .map_err(|error| format!("Remote AI jobId 已使用或無法保留；拒絕重播：{error}"))?;
+    .map_err(|error| format!("Remote AI jobId 已使用或无法保留；拒绝重播：{error}"))?;
     {
         let mut controller = state
             .remote_agent_controller
             .lock()
             .map_err(|_| "Remote AI controller lock poisoned".to_string())?;
         if controller.is_some() {
-            return Err("已有 Remote AI 任務正在執行；請先等待或取消".into());
+            return Err("已有 Remote AI 任务正在运行；请先等待或取消".into());
         }
         *controller = Some(RemoteAgentController {
             job_id: job_id.clone(),
@@ -9114,7 +9114,7 @@ fn launch_remote_setup_agent_blocking(
     )?;
 
     let cli = locate_agent_cli(target.id())
-        .ok_or_else(|| format!("找不到 {} CLI；已保留手動複製任務", target.display_name()))?;
+        .ok_or_else(|| format!("找不到 {} CLI；已保留手动拷贝任务", target.display_name()))?;
     let process_environment = remote_agent_process_environment(target)?;
     let contract = editkin_agent_setup_contract()?;
     let launcher_contract = editkin_agent_launcher_contract(&contract)?;
@@ -9148,7 +9148,7 @@ fn launch_remote_setup_agent_blocking(
                 .plugin_roots
                 .first()
                 .cloned()
-                .ok_or("Editkin 沒有可綁定的內建 plugin root")?,
+                .ok_or("Editkin 没有可绑定的内置 plugin root")?,
         },
         EDITKIN_AGENT_SETUP_CONTRACT.as_bytes(),
     )?;
@@ -9163,7 +9163,7 @@ fn launch_remote_setup_agent_blocking(
     if target == RemoteAgentTarget::Claude && !agent_login_ready(target, &cli) {
         rollback_product_agent_generation(&generation)?;
         return Err(format!(
-            "無法證明 {} CLI 已登入；Editkin 只檢查並立即丟棄 loggedIn 狀態，不要求、讀取或保存 key、token、cookie、密碼，CLI 只沿用自己的既有登入，本次已 fail closed",
+            "无法证明 {} CLI 已登录；Editkin 只检查并立即丢弃 loggedIn 状态，不要求、读取或保存 key、token、cookie、密码，CLI 只沿用自己的既有登录，本次已 fail closed",
             target.display_name()
         ));
     }
@@ -9261,7 +9261,7 @@ fn launch_remote_setup_agent_blocking(
         Ok(spawned) => spawned,
         Err(error) => {
             rollback_product_agent_generation(&generation)?;
-            return Err(format!("無法安全啟動 {}：{error}", target.display_name()));
+            return Err(format!("无法安全启动 {}：{error}", target.display_name()));
         }
     };
     let (stdout_sender, stdout_receiver) = mpsc::sync_channel(1);
@@ -9361,14 +9361,14 @@ fn launch_remote_setup_agent_blocking(
         let pending_changed = pending_after != pending_before;
         if pending_before.is_some() && pending_after.is_none() {
             return Err(
-                "Remote-only Agent 移除了既有 proposal／confirmation；已拒絕歸因進度".into(),
+                "Remote-only Agent 移除了既有 proposal／confirmation；已拒绝归因进度".into(),
             );
         }
         let pending = if pending_after.is_some() {
             let (value, identity) = read_remote_json_with_identity(&pending_path)?
-                .ok_or("Remote AI proposal 在 post-state 驗證期間消失")?;
+                .ok_or("Remote AI proposal 在 post-state 验证期间消失")?;
             if Some(identity) != pending_after {
-                return Err("Remote AI proposal identity 與 post-state snapshot 不一致".into());
+                return Err("Remote AI proposal identity 与 post-state snapshot 不一致".into());
             }
             Some(parse_pending_remote_setup_record(value)?)
         } else {
@@ -9376,7 +9376,7 @@ fn launch_remote_setup_agent_blocking(
         };
         if candidate_after != candidate_before {
             return Err(
-                "Remote-only Agent 無權建立桌面候選；偵測到外部 mutation，拒絕歸因目前 job".into(),
+                "Remote-only Agent 无权创建桌面候选；侦测到外部 mutation，拒绝归因目前 job".into(),
             );
         }
         let candidate: Option<PendingUserRemoteNetworkConfig> = None;
@@ -9385,7 +9385,7 @@ fn launch_remote_setup_agent_blocking(
                 Some(PendingRemoteSetupRecord::ProviderProposal(proposal)) => {
                     if proposal.job_id != job_id || proposal.consent_revision != consent_revision {
                         return Err(
-                            "Remote provider proposal 未綁定目前 job／consent revision".into()
+                            "Remote provider proposal 未绑定目前 job／consent revision".into()
                         );
                     }
                     if let Some(PendingRemoteSetupRecord::ProviderProposal(previous)) =
@@ -9395,7 +9395,7 @@ fn launch_remote_setup_agent_blocking(
                             || proposal.proposal_revision == previous.proposal_revision
                             || proposal.created_at_ms < previous.expires_at_ms
                         {
-                            return Err("Remote provider proposal renewal 未保留 workflow 或在 expiry 前被覆寫".into());
+                            return Err("Remote provider proposal renewal 未保留 workflow 或在 expiry 前被覆写".into());
                         }
                     } else if pending_before_record.is_some() {
                         return Err(
@@ -9410,15 +9410,15 @@ fn launch_remote_setup_agent_blocking(
                             != Some(consent_revision.as_str())
                     {
                         return Err(
-                            "Remote AI legacy confirmation 未綁定目前 job／consent revision".into(),
+                            "Remote AI legacy confirmation 未绑定目前 job／consent revision".into(),
                         );
                     }
                 }
                 Some(PendingRemoteSetupRecord::LegacyProviderProposal) => {
-                    return Err("Remote-only Agent 無權新建或覆寫 proposal v1；缺少 connector identity 與 plan digest".into());
+                    return Err("Remote-only Agent 无权新建或覆写 proposal v1；缺少 connector identity 与 plan digest".into());
                 }
                 None => {
-                    return Err("Remote AI pending identity 改變但沒有可驗證 record".into());
+                    return Err("Remote AI pending identity 改变但没有可验证 record".into());
                 }
             }
         }
@@ -9474,18 +9474,18 @@ fn launch_remote_setup_agent_blocking(
     let (status, message, provider_id) = if let Some(status) = termination_status {
         let message = match status {
             "canceled" => {
-                "已取消 Remote AI 任務，整棵子行程已確認清理；你仍可複製任務手動繼續。"
+                "已取消 Remote AI 任务，整棵子行程已确认清理；你仍可拷贝任务手动继续。"
             }
             "timed_out" => {
-                "Remote AI 超過 5 分鐘上限，整棵子行程已確認清理並保留手動備援。"
+                "Remote AI 超过 5 分钟上限，整棵子行程已确认清理并保留手动备援。"
             }
-            _ => "Remote AI 已結束，但無法證明整棵子行程完成清理；本次不視為成功，也不宣稱已停止所有子行程。",
+            _ => "Remote AI 已结束，但无法证明整棵子行程完成清理；本次不视为成功，也不宣称已停止所有子行程。",
         };
         (status, message.to_string(), None)
     } else if postcondition_error.is_some() {
         (
             "failed",
-            "Remote AI 已清理子行程，但 post-state identity/receipt 驗證失敗；本次不視為進度。"
+            "Remote AI 已清理子行程，但 post-state identity/receipt 验证失败；本次不视为进度。"
                 .to_string(),
             None,
         )
@@ -9493,7 +9493,7 @@ fn launch_remote_setup_agent_blocking(
         (
             "failed",
             format!(
-                "無法把 bounded 任務送給 {}；整棵子行程已確認清理，已保留手動備援。",
+                "无法把 bounded 任务送给 {}；整棵子行程已确认清理，已保留手动备援。",
                 target.display_name()
             ),
             None,
@@ -9502,18 +9502,18 @@ fn launch_remote_setup_agent_blocking(
         (
             "failed",
             format!(
-                "{} 沒有成功完成 bounded 任務；已保留手動複製備援。",
+                "{} 没有成功完成 bounded 任务；已保留手动拷贝备援。",
                 target.display_name()
             ),
             None,
         )
     } else if fresh_verification {
-        ("route_partial_verified", "已由既有 verify_remote_access 產生全新、綁定目前 runtime 的兩次 TLS 實測；真手機斷線重連仍待驗證。".to_string(), None)
+        ("route_partial_verified", "已由既有 verify_remote_access 产生全新、绑定目前 runtime 的两次 TLS 实测；真手机断线重连仍待验证。".to_string(), None)
     } else if let Some(candidate) = candidate.as_ref() {
         (
             "desktop_approval_required",
             format!(
-                "AI 已建立 {} 的非機密候選；請在 Editkin 核對供應商與 {} 後親自核准。",
+                "AI 已创建 {} 的非机密候选；请在 Editkin 核对供应商与 {} 后亲自核准。",
                 candidate.configuration.provider_id, candidate.configuration.origin
             ),
             Some(candidate.configuration.provider_id.clone()),
@@ -9526,7 +9526,7 @@ fn launch_remote_setup_agent_blocking(
                 (
                     "no_verified_progress",
                     format!(
-                        "{} 的 Remote 方案已過期且未獲核准；本次沒有建立可用的新方案、沒有登入，也沒有部署。",
+                        "{} 的 Remote 方案已过期且未获核准；本次没有创建可用的新方案、没有登录，也没有部署。",
                         proposal.provider.display_name
                     ),
                     Some(proposal.provider.id.clone()),
@@ -9535,7 +9535,7 @@ fn launch_remote_setup_agent_blocking(
             PendingRemoteSetupRecord::ProviderProposal(proposal) => (
                 "provider_confirmation_required",
                 format!(
-                    "AI 已保留 {} 的可檢查方案；價格、配額、權限、預計異動與公開來源已結構化保存。尚未登入、尚未部署、尚未連線，請回 Editkin 檢查。",
+                    "AI 已保留 {} 的可检查方案；价格、配额、权限、预计异动与公开来源已结构化保存。尚未登录、尚未部署、尚未连接，请回 Editkin 检查。",
                     proposal.provider.display_name
                 ),
                 Some(proposal.provider.id.clone()),
@@ -9543,21 +9543,21 @@ fn launch_remote_setup_agent_blocking(
             PendingRemoteSetupRecord::Legacy(pending) => (
                 "provider_confirmation_required",
                 format!(
-                    "找到 {} 的舊版供應商識別確認單，但它缺少價格、配額、權限與來源，不能當作新版核准或部署依據。",
+                    "找到 {} 的旧版供应商识别确认单，但它缺少价格、配额、权限与来源，不能当作新版核准或部署依据。",
                     pending.provider_id
                 ),
                 Some(pending.provider_id.clone()),
             ),
             PendingRemoteSetupRecord::LegacyProviderProposal => (
                 "no_verified_progress",
-                "找到 proposal v1；它缺少 connector identity 與 plan digest，不能核准、續接或當成已部署。".to_string(),
+                "找到 proposal v1；它缺少 connector identity 与 plan digest，不能核准、续接或当成已部署。".to_string(),
                 Some("legacy-proposal-v1".to_string()),
             ),
         }
     } else {
         (
             "no_verified_progress",
-            "AI 行程已正常結束，但沒有新的確認單、桌面候選或 verify receipt；本次不視為完成。"
+            "AI 行程已正常结束，但没有新的确认单、桌面候选或 verify receipt；本次不视为完成。"
                 .to_string(),
             None,
         )
@@ -9646,7 +9646,7 @@ async fn launch_remote_setup_agent(
         launch_remote_setup_agent_blocking(app, target, job_id, consent_revision, scope_confirmed)
     })
     .await
-    .map_err(|error| format!("Remote AI 背景任務失敗：{error}"))?
+    .map_err(|error| format!("Remote AI 背景任务失败：{error}"))?
 }
 
 fn valid_remote_agent_launch_result(value: &Value) -> bool {
@@ -9832,7 +9832,7 @@ fn get_remote_setup_agent_status(
             .and_then(Value::as_bool)
             .is_none()
     {
-        return Err("Remote AI durable status 未通過 closed-world 驗證".into());
+        return Err("Remote AI durable status 未通过 closed-world 验证".into());
     }
     if value.get("phase").and_then(Value::as_str) == Some("terminal")
         && value
@@ -9886,19 +9886,19 @@ fn cancel_remote_setup_agent(state: State<'_, AppState>, job_id: String) -> Valu
 #[tauri::command]
 fn copy_agent_setup(app: AppHandle, target: String) -> Result<Value, String> {
     if target != "codex" && target != "claude" {
-        return Err("不支援的 Agent 目標".to_string());
+        return Err("不支持的 Agent 目标".to_string());
     }
     // Selection is the sole workspace authority. Cancel before runtime_paths,
     // probes or CLI work: those steps may create caches or change host config.
     let selected = FileDialog::new()
-        .set_title("選擇要授權給 AI 的工作資料夾（專案與素材需在此範圍內）")
+        .set_title("选择要授权给 AI 的工作文件夹（项目与素材需在此范围内）")
         .pick_folder();
     let workspace = match selected_agent_workspace(selected.as_deref()) {
         Ok(Some(workspace)) => workspace,
         Ok(None) => {
             return Ok(json!({
                 "canceled": true, "target": target,
-                "message": "已取消選擇工作資料夾；沒有變更 Codex／Claude 設定"
+                "message": "已取消选择工作文件夹；没有变更 Codex／Claude 设置"
             }))
         }
         Err(message) => {
@@ -9906,8 +9906,8 @@ fn copy_agent_setup(app: AppHandle, target: String) -> Result<Value, String> {
                 "canceled": false, "target": target, "status": "failed", "health": "failed",
                 "message": message,
                 "repairSteps": [
-                    "重新按連接，選擇已存在且可存取的工作資料夾",
-                    "確認要剪輯的專案與素材都在所選資料夾範圍內"
+                    "重新按连接，选择已存在且可访问的工作文件夹",
+                    "确认要剪辑的项目与素材都在所选文件夹范围内"
                 ]
             }))
         }
@@ -9958,7 +9958,7 @@ fn copy_agent_setup(app: AppHandle, target: String) -> Result<Value, String> {
                 .plugin_roots
                 .first()
                 .cloned()
-                .ok_or("Editkin 沒有可綁定的內建 plugin root")?,
+                .ok_or("Editkin 没有可绑定的内置 plugin root")?,
         },
         EDITKIN_AGENT_SETUP_CONTRACT.as_bytes(),
     )?;
@@ -10007,7 +10007,7 @@ fn copy_agent_setup(app: AppHandle, target: String) -> Result<Value, String> {
                         format!("generation rollback failed: {rollback_error}")
                     });
                 return Err(format!(
-                    "最新版 Editkin MCP generation readiness 驗證失敗：{error}；{rollback}"
+                    "最新版 Editkin MCP generation readiness 验证失败：{error}；{rollback}"
                 ));
             }
         };
@@ -10020,12 +10020,12 @@ fn copy_agent_setup(app: AppHandle, target: String) -> Result<Value, String> {
         "Claude Code"
     };
     let repair_steps = json!([
-        format!("確認 {agent_name} 已安裝並完成登入"),
-        "開啟終端機，貼上已複製的設定指令並按 Enter",
-        format!("重新開啟 {agent_name} 或建立新 session，再用 /mcp 確認 editkin")
+        format!("确认 {agent_name} 已安装并完成登录"),
+        "打开终端机，粘贴已拷贝的设置指令并按 Enter",
+        format!("重新打开 {agent_name} 或创建新 session，再用 /mcp 确认 editkin")
     ]);
     let install_result = locate_agent_cli(&target)
-        .ok_or_else(|| format!("{agent_name} CLI 尚未安裝或不在 PATH"))
+        .ok_or_else(|| format!("{agent_name} CLI 尚未安装或不在 PATH"))
         .and_then(|cli| {
             let get_args = if target == "codex" {
                 ["mcp", "get", "editkin", "--json"]
@@ -10082,7 +10082,7 @@ fn copy_agent_setup(app: AppHandle, target: String) -> Result<Value, String> {
                 return Err(format!(
                     "HEALTH_CHECK:{}",
                     if verified.detail.is_empty() {
-                        "設定已寫入，但 MCP 健康檢查沒有通過".to_string()
+                        "设置已写入，但 MCP 健康检查没有通过".to_string()
                     } else {
                         verified.detail
                     }
@@ -10101,11 +10101,11 @@ fn copy_agent_setup(app: AppHandle, target: String) -> Result<Value, String> {
             "liveInvocationBinding": runtime_probe.live_invocation_binding,
             "starterPrompt": starter_prompt.as_str(), "clientRestartRequired": status == "installed",
             "repairSteps": repair_steps,
-            "verification": format!("已真實啟動最新 v3 generation launcher（{} tools／v4 live identity），並由 {agent_name} mcp get editkin 讀回精確 launcher 與 user-scoped state", runtime_probe.tool_count),
+            "verification": format!("已真实启动最新 v3 generation launcher（{} tools／v4 live identity），并由 {agent_name} mcp get editkin 读回精确 launcher 与 user-scoped state", runtime_probe.tool_count),
             "message": if inspection.health == "connected" {
-                format!("{agent_name} 已連上最新版 Editkin MCP。重新開啟或建立新 session 後，貼上開工指令即可使用自己的訂閱額度。")
+                format!("{agent_name} 已连上最新版 Editkin MCP。重新打开或创建新 session 后，粘贴开工指令即可使用自己的订阅额度。")
             } else {
-                format!("{agent_name} 已設定最新版 Editkin MCP；本機 runtime 已通過真握手。請建立新 session，再用 /mcp 或首次工具呼叫確認 Agent session 已連線。")
+                format!("{agent_name} 已设置最新版 Editkin MCP；本机 runtime 已通过真握手。请创建新 session，再用 /mcp 或首次工具调用确认 Agent session 已连接。")
             }
         })),
         Err(error) if error.starts_with("HEALTH_CHECK:") => Ok(json!({
@@ -10118,11 +10118,11 @@ fn copy_agent_setup(app: AppHandle, target: String) -> Result<Value, String> {
             "liveInvocationBinding": runtime_probe.live_invocation_binding,
             "starterPrompt": starter_prompt.as_str(), "clientRestartRequired": true,
             "repairSteps": [
-                format!("完全關閉並重新開啟 {agent_name}"),
-                "在新 session 輸入 /mcp，檢查 editkin 的錯誤訊息",
-                "回到 Editkin 按「返回重試」重新驗證"
+                format!("完全关闭并重新打开 {agent_name}"),
+                "在新 session 输入 /mcp，检查 editkin 的错误消息",
+                "回到 Editkin 按「返回重试」重新验证"
             ],
-            "message": format!("{agent_name} 已收到設定，但健康檢查未通過；Editkin 不會把它誤報為已連線。請依下方步驟在新 session 查看狀態。")
+            "message": format!("{agent_name} 已收到设置，但健康检查未通过；Editkin 不会把它误报为已连接。请依下方步骤在新 session 查看状态。")
         })),
         result => {
             Clipboard::new()
@@ -10142,7 +10142,7 @@ fn copy_agent_setup(app: AppHandle, target: String) -> Result<Value, String> {
                 "liveInvocationBinding": runtime_probe.live_invocation_binding,
                 "starterPrompt": starter_prompt.as_str(), "clientRestartRequired": true,
                 "repairSteps": repair_steps,
-                "message": format!("{}；安全備援指令已複製。", if detail.contains("尚未安裝") || detail.contains("PATH") { format!("尚未找到可用的 {agent_name} CLI") } else { format!("{agent_name} 沒有接受自動設定") })
+                "message": format!("{}；安全备援指令已拷贝。", if detail.contains("尚未安装") || detail.contains("PATH") { format!("尚未找到可用的 {agent_name} CLI") } else { format!("{agent_name} 没有接受自动设置") })
             }))
         }
     }
@@ -11936,7 +11936,7 @@ mod tests {
         .expect("second command");
         fs::write(
             root.join("0000000000001-a.json"),
-            r#"{"id":"first","instruction":"復原"}"#,
+            r#"{"id":"first","instruction":"复原"}"#,
         )
         .expect("first command");
         fs::write(root.join("0000000000003-c.tmp"), "{partial").expect("incomplete command");

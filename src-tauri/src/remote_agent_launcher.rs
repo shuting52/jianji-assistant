@@ -19,7 +19,7 @@ pub struct CodexClosedMcp<'a> {
 
 fn toml_basic_string(value: &str, label: &str) -> Result<String, String> {
     if value.is_empty() || value.chars().any(char::is_control) {
-        return Err(format!("{label} 不可為空或包含控制字元"));
+        return Err(format!("{label} 不可为空或包含控制字符"));
     }
     let mut encoded = String::with_capacity(value.len() + 2);
     encoded.push('"');
@@ -48,7 +48,7 @@ fn codex_closed_mcp_overrides(config: &CodexClosedMcp<'_>) -> Result<Vec<OsStrin
         || !config.launcher.is_absolute()
         || !config.launcher.is_file()
     {
-        return Err("Codex closed-world MCP 只接受存在的絕對 command／launcher 檔案".into());
+        return Err("Codex closed-world MCP 只接受存在的绝对 command／launcher 文件".into());
     }
     let mut seen = BTreeSet::new();
     let mut fields = Vec::with_capacity(config.environment.len());
@@ -59,7 +59,7 @@ fn codex_closed_mcp_overrides(config: &CodexClosedMcp<'_>) -> Result<Vec<OsStrin
                 .all(|byte| byte.is_ascii_uppercase() || byte.is_ascii_digit() || byte == b'_')
             || !seen.insert(key)
         {
-            return Err("Codex closed-world MCP environment key 不合法或重複".into());
+            return Err("Codex closed-world MCP environment key 不合法或重复".into());
         }
         fields.push(format!(
             "{key}={}",
@@ -67,7 +67,7 @@ fn codex_closed_mcp_overrides(config: &CodexClosedMcp<'_>) -> Result<Vec<OsStrin
         ));
     }
     if fields.is_empty() {
-        return Err("Codex closed-world MCP environment 不可為空".into());
+        return Err("Codex closed-world MCP environment 不可为空".into());
     }
     let values = [
         format!(
@@ -112,7 +112,7 @@ fn claude_closed_mcp_config(config: &CodexClosedMcp<'_>) -> Result<String, Strin
         || !config.launcher.is_absolute()
         || !config.launcher.is_file()
     {
-        return Err("Claude closed-world MCP 只接受存在的絕對 command／launcher 檔案".into());
+        return Err("Claude closed-world MCP 只接受存在的绝对 command／launcher 文件".into());
     }
     let mut environment = BTreeMap::new();
     for (key, value) in config.environment {
@@ -124,11 +124,11 @@ fn claude_closed_mcp_config(config: &CodexClosedMcp<'_>) -> Result<String, Strin
             || value.chars().any(char::is_control)
             || environment.insert(key, value).is_some()
         {
-            return Err("Claude closed-world MCP environment key/value 不合法或重複".into());
+            return Err("Claude closed-world MCP environment key/value 不合法或重复".into());
         }
     }
     if environment.is_empty() {
-        return Err("Claude closed-world MCP environment 不可為空".into());
+        return Err("Claude closed-world MCP environment 不可为空".into());
     }
     serde_json::to_string(&json!({
         "mcpServers": {
@@ -140,7 +140,7 @@ fn claude_closed_mcp_config(config: &CodexClosedMcp<'_>) -> Result<String, Strin
             }
         }
     }))
-    .map_err(|error| format!("Claude closed-world MCP JSON 產生失敗：{error}"))
+    .map_err(|error| format!("Claude closed-world MCP JSON 产生失败：{error}"))
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -154,7 +154,7 @@ impl RemoteAgentTarget {
         match value {
             "codex" => Ok(Self::Codex),
             "claude" => Ok(Self::Claude),
-            _ => Err("Remote AI 只支援 Codex 或 Claude Code".into()),
+            _ => Err("Remote AI 只支持 Codex 或 Claude Code".into()),
         }
     }
 
@@ -202,7 +202,7 @@ impl RemoteAgentTarget {
         let workspace = workspace
             .to_str()
             .filter(|value| !value.trim().is_empty() && !value.chars().any(char::is_control))
-            .ok_or("Remote AI 工作資料夾無法安全傳給 CLI")?;
+            .ok_or("Remote AI 工作文件夹无法安全传给 CLI")?;
         let mut values = match self {
             Self::Codex => vec![
                 "--ask-for-approval".into(),
@@ -333,15 +333,15 @@ pub fn login_probe_is_ready(
 
 pub fn remote_agent_task_prompt() -> &'static str {
     concat!(
-        "你是由 Editkin 使用者明確同意後啟動的 bounded Remote 設定助手。",
-        "只處理 Editkin Remote，不剪片、不修改專案；不得要求、讀取、複製、顯示或保存 API key、token、cookie、密碼與登入資料。Editkin 只檢查並立即丟棄 CLI 回報的 loggedIn 狀態；Claude CLI 仍會讀取自己的既有登入。",
-        "先呼叫 Editkin MCP 的 get_remote_setup_status，再呼叫唯讀 list_remote_provider_connectors。",
-        "若狀態是 LAN_DEFAULT，只能從 Editkin closed registry 選擇 connector，依使用者地區、既有帳戶、公開價格、免費額度與延遲研究，再呼叫 prepare_remote_setup 建立一份綁定 connector identity 與 exact plan digest、含來源、價格、配額、權限與預計異動的 proposal v2。disabled 或 unsupported connector 只能研究，不能核准或執行。",
-        "若狀態是 PROPOSAL_EXPIRED，重新查核後必須帶入狀態中的 exact expectedExpiredProposalRevision 才能更新；不得跳過 CAS。",
-        "若狀態已有 PROPOSAL_READY_NOT_APPROVED、legacy confirmation、桌面候選或正式設定，不得覆寫、設定或驗證，只提醒使用者回 Editkin 檢視目前狀態。",
-        "本次只有研究階段：不得呼叫 configure_remote_access 或 verify_remote_access，不得登入供應商、執行 shell 或 provider CLI、部署、付款、建立公開資源或修改正式設定。",
-        "完成有效 proposal 後清楚說明尚未核准、尚未登入、尚未部署、尚未連線，然後停止。",
-        "任何工具被拒絕、MCP 不可用或登入狀態不確定都要 fail closed。"
+        "你是由 Editkin 用户明确同意后启动的 bounded Remote 设置助手。",
+        "只处理 Editkin Remote，不剪片、不修改项目；不得要求、读取、拷贝、显示或保存 API key、token、cookie、密码与登录数据。Editkin 只检查并立即丢弃 CLI 回报的 loggedIn 状态；Claude CLI 仍会读取自己的既有登录。",
+        "先调用 Editkin MCP 的 get_remote_setup_status，再调用唯读 list_remote_provider_connectors。",
+        "若状态是 LAN_DEFAULT，只能从 Editkin closed registry 选择 connector，依用户地区、既有帐户、公开价格、免费额度与延迟研究，再调用 prepare_remote_setup 创建一份绑定 connector identity 与 exact plan digest、含来源、价格、配额、权限与预计异动的 proposal v2。disabled 或 unsupported connector 只能研究，不能核准或运行。",
+        "若状态是 PROPOSAL_EXPIRED，重新查核后必须带入状态中的 exact expectedExpiredProposalRevision 才能更新；不得跳过 CAS。",
+        "若状态已有 PROPOSAL_READY_NOT_APPROVED、legacy confirmation、桌面候选或正式设置，不得覆写、设置或验证，只提醒用户回 Editkin 查看目前状态。",
+        "本次只有研究阶段：不得调用 configure_remote_access 或 verify_remote_access，不得登录供应商、运行 shell 或 provider CLI、部署、付款、创建公开资源或修改正式设置。",
+        "完成有效 proposal 后清楚说明尚未核准、尚未登录、尚未部署、尚未连接，然后停止。",
+        "任何工具被拒绝、MCP 不可用或登录状态不确定都要 fail closed。"
     )
 }
 
@@ -494,15 +494,15 @@ mod tests {
     fn launch_contract_uses_stdin_and_bounded_permissions() {
         let workspace = Path::new(r"C:\Editkin Work & Media");
         let root = std::env::temp_dir().join(format!(
-            "editkin-codex-closed-world-{}-Unicode-測試",
+            "editkin-codex-closed-world-{}-Unicode-测试",
             std::process::id()
         ));
         std::fs::create_dir_all(&root).unwrap();
         let command = std::env::current_exe().unwrap();
-        let launcher = root.join("launcher 測試.mjs");
+        let launcher = root.join("launcher 测试.mjs");
         std::fs::write(&launcher, b"fixture").unwrap();
         let environment = vec![
-            ("EDITKIN_WORKSPACE".to_string(), r"C:\剪輯\素材".to_string()),
+            ("EDITKIN_WORKSPACE".to_string(), r"C:\剪辑\素材".to_string()),
             ("SAFE_VALUE".to_string(), "quote\"and\\slash".to_string()),
         ];
         let config = CodexClosedMcp {
@@ -585,7 +585,7 @@ mod tests {
         assert!(encoded.contains("prepare_remote_setup"));
         assert!(!encoded.contains("verify_remote_access"));
         assert!(!encoded.contains("configure_remote_access"));
-        assert!(encoded.contains("Unicode-測試"));
+        assert!(encoded.contains("Unicode-测试"));
         assert!(encoded.contains(r#"quote\"and\\slash"#));
         assert!(!encoded.contains(remote_agent_task_prompt()));
         assert!(!encoded.to_ascii_lowercase().contains("auth.json"));
@@ -676,8 +676,8 @@ mod tests {
         assert!(toml_basic_string("line\nbreak", "fixture").is_err());
         assert!(toml_basic_string("nul\0byte", "fixture").is_err());
         assert_eq!(
-            toml_basic_string("C:\\路徑\\\"quoted\"", "fixture").unwrap(),
-            r#""C:\\路徑\\\"quoted\"""#
+            toml_basic_string("C:\\路径\\\"quoted\"", "fixture").unwrap(),
+            r#""C:\\路径\\\"quoted\"""#
         );
 
         let executable = std::env::current_exe().unwrap();

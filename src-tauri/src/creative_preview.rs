@@ -19,7 +19,7 @@ const QUEUE_TIMEOUT: Duration = Duration::from_secs(5);
 pub fn preview_payload(asset_id: &str, mode: Option<&str>) -> Result<Value, String> {
     let mode = mode.unwrap_or("media");
     if asset_id.trim().is_empty() || !matches!(mode, "poster" | "media") {
-        return Err("素材預覽請指定素材及 poster／media 模式".into());
+        return Err("素材预览请指定素材及 poster／media 模式".into());
     }
     Ok(json!({ "assetId": asset_id, "mode": mode }))
 }
@@ -135,9 +135,9 @@ impl PreviewLimiter {
 
     fn check_running(&self) -> Result<(), String> {
         if self.cleanup_failed.load(Ordering::Acquire) {
-            Err("素材預覽工作未能完整清理，已停止新預覽，請重新開啟程式".into())
+            Err("素材预览工作未能完整清理，已停止新预览，请重新打开程序".into())
         } else if self.is_shutdown() {
-            Err("素材預覽已取消，程式正在關閉".into())
+            Err("素材预览已取消，程序正在关闭".into())
         } else {
             Ok(())
         }
@@ -148,7 +148,7 @@ impl PreviewLimiter {
         let mut state = self
             .state
             .lock()
-            .map_err(|_| "素材預覽排程狀態失效，請重新開啟程式")?;
+            .map_err(|_| "素材预览调度状态失效，请重新打开程序")?;
         self.check_running()?;
         let immediately_active = state.active < ACTIVE_LIMIT && state.queued.is_empty();
         let queued_ticket = if immediately_active {
@@ -156,12 +156,12 @@ impl PreviewLimiter {
             None
         } else {
             if state.queued.len() >= QUEUED_LIMIT {
-                return Err("素材預覽忙碌中，請稍候再試（最多兩個預覽及兩個等候請求）".into());
+                return Err("素材预览忙碌中，请稍候再试（最多两个预览及两个等候请求）".into());
             }
             let ticket = state.next_ticket;
             state.next_ticket = ticket
                 .checked_add(1)
-                .ok_or("素材預覽排程序號已耗盡，請重新開啟程式")?;
+                .ok_or("素材预览调度序号已耗尽，请重新打开程序")?;
             state.queued.push_back(ticket);
             Some(ticket)
         };
@@ -191,12 +191,12 @@ impl PreviewReservation {
             .limiter
             .state
             .lock()
-            .map_err(|_| "素材預覽排程狀態失效，請重新開啟程式")?;
+            .map_err(|_| "素材预览调度状态失效，请重新打开程序")?;
         loop {
             self.limiter.check_running()?;
             let remaining = deadline.saturating_duration_since(Instant::now());
             if remaining.is_zero() {
-                return Err("素材預覽等候逾時，請稍候重新預覽".into());
+                return Err("素材预览等候超时，请稍候重新预览".into());
             }
             if state.active < ACTIVE_LIMIT && state.queued.front().copied() == self.queued_ticket {
                 state.queued.pop_front();
@@ -210,7 +210,7 @@ impl PreviewReservation {
                 .limiter
                 .changed
                 .wait_timeout(state, remaining)
-                .map_err(|_| "素材預覽排程狀態失效，請重新開啟程式")?
+                .map_err(|_| "素材预览调度状态失效，请重新打开程序")?
                 .0;
         }
     }
@@ -272,8 +272,8 @@ mod tests {
 
     #[test]
     fn visual_roots_respect_debug_only_override_and_unicode() {
-        let base = Path::new("D:/Hao 空間/Editkin");
-        let override_path = PathBuf::from("E:/Private 視覺/assets");
+        let base = Path::new("D:/Hao 空间/Editkin");
+        let override_path = PathBuf::from("E:/Private 视觉/assets");
         assert_eq!(
             personal_visual_pack_root(base, true, None),
             base.join(".personal-packs/hao-visual-library")
@@ -380,7 +380,7 @@ mod tests {
                 Ok(())
             })
             .unwrap_err()
-            .contains("逾時"));
+            .contains("超时"));
         assert_eq!(entered.load(Ordering::SeqCst), 0);
         assert_eq!(counts(&limiter), (2, 0));
         drop(first);

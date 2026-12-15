@@ -52,7 +52,7 @@ pub struct ConnectorBinding<'a> {
 
 fn sha256_json(value: &Value) -> Result<String, String> {
     let bytes = serde_json::to_vec(value)
-        .map_err(|error| format!("Remote connector identity encode 失敗：{error}"))?;
+        .map_err(|error| format!("Remote connector identity encode 失败：{error}"))?;
     let mut hasher = Sha256::new();
     hasher.update(bytes);
     Ok(format!("{:x}", hasher.finalize()))
@@ -204,7 +204,7 @@ fn parse_registry(registry_bytes: &str) -> Result<RegistryDocument, String> {
                     .any(|value| value == "request-provider-owned-login"))
             || (connector.approval_enabled && !approval_available(connector))
         {
-            return Err("Embedded Remote connector registry 未通過 closed-world 驗證".into());
+            return Err("Embedded Remote connector registry 未通过 closed-world 验证".into());
         }
     }
     Ok(registry)
@@ -245,7 +245,7 @@ pub fn list_connector_status() -> Result<Value, String> {
         "status": "RESEARCH_ONLY_NO_EXTERNAL_ACTION",
         "connectors": connectors,
         "externalMutationToolAvailable": false,
-        "nextAction": "目前沒有已 attested 且 enabled 的 connector；只能研究 proposal，不能核准、登入或部署"
+        "nextAction": "目前没有已 attested 且 enabled 的 connector；只能研究 proposal，不能核准、登录或部署"
     }))
 }
 
@@ -274,7 +274,7 @@ pub fn validate_connector_binding(
         || connector.product_name != product_name
         || approval_available(connector) != approval_available_in_proposal
     {
-        return Err("Remote proposal connector binding 與 embedded closed registry 不一致".into());
+        return Err("Remote proposal connector binding 与 embedded closed registry 不一致".into());
     }
     Ok(())
 }
@@ -345,7 +345,7 @@ fn issue_action_approval(
     approved_at_ms: u64,
 ) -> Result<ProviderActionApprovalReceipt, String> {
     if !approval_available(connector) {
-        return Err("Remote connector 尚未 enabled + attested，不可發出 action approval".into());
+        return Err("Remote connector 尚未 enabled + attested，不可发出 action approval".into());
     }
     if !lower_hex_64(proposal_digest)
         || !lower_hex_64(connector_manifest_sha256)
@@ -421,7 +421,7 @@ fn begin_action_receipt(
     observed_at_ms: u64,
 ) -> Result<ProviderActionReceipt, String> {
     if observed_at_ms < approval.approved_at_ms || observed_at_ms > approval.expires_at_ms {
-        return Err("Remote action approval 尚未生效或已過期".into());
+        return Err("Remote action approval 尚未生效或已过期".into());
     }
     let mut receipt = ProviderActionReceipt {
         schema: ACTION_RECEIPT_SCHEMA,
@@ -446,7 +446,7 @@ fn transition_action_receipt(
     observed_at_ms: u64,
 ) -> Result<ProviderActionReceipt, String> {
     if action_receipt_digest(current)? != current.receipt_digest {
-        return Err("Remote action receipt hash chain 已遭竄改".into());
+        return Err("Remote action receipt hash chain 已遭窜改".into());
     }
     let allowed = matches!(
         (current.state, next),
@@ -495,7 +495,7 @@ fn transition_action_receipt(
         || (current.state == ProviderActionState::ProviderActionReconciliationRequired
             && next == ProviderActionState::ProviderActionRunning)
     {
-        return Err("Remote provider mutation truth 不允許 blind retry".into());
+        return Err("Remote provider mutation truth 不允许 blind retry".into());
     }
     let mut receipt = ProviderActionReceipt {
         schema: ACTION_RECEIPT_SCHEMA,

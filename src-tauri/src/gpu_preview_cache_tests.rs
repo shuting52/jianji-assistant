@@ -252,7 +252,7 @@ fn real_windows_locked_files_defer_stop_at_quota_and_recover_after_unlock() {
     let error = cache
         .frame_path(&fixture.base(), "must-not-allocate", FrameKind::Video)
         .unwrap_err();
-    assert!(error.contains("停止新增"));
+    assert!(error.contains("停止添加"));
     assert_eq!(cache.groups.len(), MAX_GROUPS);
     let issued = cache.next;
     for _ in 0..10 {

@@ -145,9 +145,9 @@ impl GpuCommandWorker {
         )
     }
     fn enqueue(&self, work: Operation, starts_periodic: bool) -> Result<CommandResult, String> {
-        let mut worker = self.worker.lock().map_err(|_| "GPU 工作派送狀態失效")?;
+        let mut worker = self.worker.lock().map_err(|_| "GPU 工作派送状态失效")?;
         if self.closed.load(Ordering::Acquire) {
-            return Err("GPU 工作派送已關閉".into());
+            return Err("GPU 工作派送已关闭".into());
         }
         if worker.sender.is_none() {
             let (sender, receiver) = mpsc::sync_channel::<Job>(QUEUE_CAPACITY);
@@ -177,13 +177,13 @@ impl GpuCommandWorker {
                                     .abandoned
                                 {
                                     let result = if closed.load(Ordering::Acquire) {
-                                        Err("GPU 工作派送已關閉".into())
+                                        Err("GPU 工作派送已关闭".into())
                                     } else if job.admitted.elapsed() >= deadline {
-                                        Err("GPU 工作等候逾時；未執行".into())
+                                        Err("GPU 工作等候超时；未运行".into())
                                     } else {
                                         catch_unwind(AssertUnwindSafe(|| (job.work)(&mut periodic)))
                                             .unwrap_or_else(|_| {
-                                                Err("GPU 工作發生 panic；未重播".into())
+                                                Err("GPU 工作发生 panic；未重播".into())
                                             })
                                     };
                                     if job.starts_periodic && result.is_ok() {
@@ -230,7 +230,7 @@ impl GpuCommandWorker {
                 })
                 .map_err(|error| {
                     self.alive.store(false, Ordering::Release);
-                    format!("無法建立 GPU 工作執行緒：{error}")
+                    format!("无法创建 GPU 工作线程：{error}")
                 })?;
             worker.sender = Some(sender);
             worker.thread = Some(handle);
@@ -248,8 +248,8 @@ impl GpuCommandWorker {
             .unwrap()
             .try_send(job)
             .map_err(|error| match error {
-                mpsc::TrySendError::Full(_) => "GPU 工作等候佇列已滿；請稍後再試".to_string(),
-                mpsc::TrySendError::Disconnected(_) => "GPU 工作執行緒已中斷；未重播".to_string(),
+                mpsc::TrySendError::Full(_) => "GPU 工作等候队列已满；请稍后再试".to_string(),
+                mpsc::TrySendError::Disconnected(_) => "GPU 工作线程已中断；未重播".to_string(),
             })?;
         Ok(CommandResult { reply })
     }
@@ -415,7 +415,7 @@ mod tests {
         thread::sleep(Duration::from_millis(25));
         release.send(()).unwrap();
         wait(first).unwrap();
-        assert!(wait(ticket).unwrap_err().contains("等候逾時"));
+        assert!(wait(ticket).unwrap_err().contains("等候超时"));
         assert!(worker.shutdown_and_wait(Duration::from_secs(1)));
     }
     #[test]
@@ -448,7 +448,7 @@ mod tests {
         assert!(worker.submit(|| Ok(Value::Null)).is_err());
         release.send(()).unwrap();
         wait(first).unwrap();
-        assert!(wait(queued).unwrap_err().contains("關閉"));
+        assert!(wait(queued).unwrap_err().contains("关闭"));
         assert!(worker.shutdown_and_wait(Duration::from_secs(1)));
     }
 

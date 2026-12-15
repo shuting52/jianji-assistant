@@ -55,9 +55,9 @@ impl AgentWorkspace {
 fn path_text(path: &Path) -> Result<&str, String> {
     let text = path
         .to_str()
-        .ok_or("工作目錄或 runtime 路徑無法表示為 UTF-8；未變更 AI 設定")?;
+        .ok_or("工作目录或 runtime 路径无法表示为 UTF-8；未变更 AI 设置")?;
     if text.trim().is_empty() || text.chars().any(char::is_control) {
-        return Err("工作目錄或 runtime 路徑為空白或含控制字元；未變更 AI 設定".into());
+        return Err("工作目录或 runtime 路径为空白或含控制字符；未变更 AI 设置".into());
     }
     Ok(text)
 }
@@ -73,7 +73,7 @@ fn interoperable_canonical_path(path: &Path) -> Result<PathBuf, String> {
         }
         if let Some(drive) = text.strip_prefix(r"\\?\") {
             if drive.as_bytes().get(1) != Some(&b':') || drive.as_bytes().get(2) != Some(&b'\\') {
-                return Err("不支援此工作目錄的 Windows 裝置路徑；未變更 AI 設定".into());
+                return Err("不支持此工作目录的 Windows 设备路径；未变更 AI 设置".into());
             }
             return Ok(PathBuf::from(drive));
         }
@@ -87,17 +87,17 @@ pub fn selected_agent_workspace(selected: Option<&Path>) -> Result<Option<AgentW
     };
     path_text(selected)?;
     if !selected.is_absolute() {
-        return Err("請選擇已存在的完整工作資料夾路徑；未變更 AI 設定".into());
+        return Err("请选择已存在的完整工作文件夹路径；未变更 AI 设置".into());
     }
     let canonical = fs::canonicalize(selected).map_err(|_| {
-        "無法確認所選工作資料夾，可能已移動、刪除或無存取權；未變更 AI 設定".to_string()
+        "无法确认所选工作文件夹，可能已移动、删除或无访问权；未变更 AI 设置".to_string()
     })?;
     if !canonical.is_dir() {
-        return Err("所選位置不是工作資料夾；未變更 AI 設定".into());
+        return Err("所选位置不是工作文件夹；未变更 AI 设置".into());
     }
     let directory = interoperable_canonical_path(&canonical)?;
     if !directory.is_absolute() {
-        return Err("無法確認工作資料夾的完整路徑；未變更 AI 設定".into());
+        return Err("无法确认工作文件夹的完整路径；未变更 AI 设置".into());
     }
     Ok(Some(AgentWorkspace { directory }))
 }
@@ -152,7 +152,7 @@ pub fn build_agent_setup_invocation(
     expected_environment_keys: &BTreeSet<String>,
 ) -> Result<AgentSetupInvocation, String> {
     if target != "codex" && target != "claude" {
-        return Err("不支援的 Agent 目標".into());
+        return Err("不支持的 Agent 目标".into());
     }
     let executable = path_text(executable)?;
     let launcher = path_text(launcher)?;
@@ -161,7 +161,7 @@ pub fn build_agent_setup_invocation(
         .next()
         .is_some_and(|name| name.eq_ignore_ascii_case("mcp.mjs"))
     {
-        return Err("Agent 設定不得直接指向 mcp.mjs；未變更 AI 設定".into());
+        return Err("Agent 设置不得直接指向 mcp.mjs；未变更 AI 设置".into());
     }
     let mut keys = BTreeSet::new();
     for (key, value) in &environment {
@@ -173,7 +173,7 @@ pub fn build_agent_setup_invocation(
             || !keys.insert(key.as_str())
             || value.chars().any(char::is_control)
         {
-            return Err("Agent 環境設定不合法或重複；未變更 AI 設定".into());
+            return Err("Agent 环境设置不合法或重复；未变更 AI 设置".into());
         }
     }
     environment.push((
@@ -185,7 +185,7 @@ pub fn build_agent_setup_invocation(
         .map(|(key, _)| key.clone())
         .collect::<BTreeSet<_>>();
     if &actual_environment_keys != expected_environment_keys {
-        return Err("Agent 環境設定不符合 closed-world contract；未變更 AI 設定".into());
+        return Err("Agent 环境设置不符合 closed-world contract；未变更 AI 设置".into());
     }
     let (command, args) = if target == "codex" {
         let flags = environment
@@ -238,10 +238,10 @@ fn sha256_bytes(bytes: &[u8]) -> String {
 
 fn sha256_file(path: &Path) -> Result<(u64, String), String> {
     let mut file =
-        fs::File::open(path).map_err(|error| format!("無法讀取 Agent generation 檔案：{error}"))?;
+        fs::File::open(path).map_err(|error| format!("无法读取 Agent generation 文件：{error}"))?;
     let size = file.metadata().map_err(|error| error.to_string())?.len();
     if size == 0 {
-        return Err("Agent generation 不接受空檔案".into());
+        return Err("Agent generation 不接受空文件".into());
     }
     let mut hash = Sha256::new();
     let mut buffer = vec![0_u8; 1024 * 1024];
@@ -291,7 +291,7 @@ fn canonical_resource_path(
 ) -> Result<PathBuf, String> {
     let lexical = interoperable_canonical_path(path)?;
     if !lexical.is_absolute() {
-        return Err(format!("{label} 不是完整路徑"));
+        return Err(format!("{label} 不是完整路径"));
     }
     let link =
         fs::symlink_metadata(&lexical).map_err(|error| format!("{label} 不存在：{error}"))?;
@@ -301,11 +301,11 @@ fn canonical_resource_path(
     {
         return Err(format!(
             "{label} 不是一般{}",
-            if directory { "資料夾" } else { "檔案" }
+            if directory { "文件夹" } else { "文件" }
         ));
     }
     let canonical_raw =
-        fs::canonicalize(&lexical).map_err(|error| format!("無法確認 {label}：{error}"))?;
+        fs::canonicalize(&lexical).map_err(|error| format!("无法确认 {label}：{error}"))?;
     let canonical = interoperable_canonical_path(&canonical_raw)?;
     if let Some(root) = resource_root {
         if !path_inside(root, &canonical)? {
@@ -367,11 +367,11 @@ fn ensure_generation_state_root(state_root: &Path) -> Result<PathBuf, String> {
     if state_root.file_name().and_then(|value| value.to_str())
         != Some(PRODUCT_AGENT_STATE_DIRECTORY)
     {
-        return Err("Agent generation state 必須使用固定的 agent-runtime-v3 目錄".into());
+        return Err("Agent generation state 必须使用固定的 agent-runtime-v3 目录".into());
     }
     let parent = state_root
         .parent()
-        .ok_or("Agent generation state 缺少父目錄")?;
+        .ok_or("Agent generation state 缺少父目录")?;
     fs::create_dir_all(parent).map_err(|error| error.to_string())?;
     let parent = canonical_resource_path(parent, None, true, "Agent user-data parent")?;
     let state_root = parent.join(PRODUCT_AGENT_STATE_DIRECTORY);
@@ -457,7 +457,7 @@ fn validate_pointer_bytes(bytes: &[u8]) -> Result<Value, String> {
         .and_then(Value::as_str)
         .unwrap_or("");
     let Some((prefix, nonce)) = directory.split_once("--") else {
-        return Err("Agent pointer generation 目錄不合法".into());
+        return Err("Agent pointer generation 目录不合法".into());
     };
     if prefix != generation
         || nonce.len() != 32
@@ -465,7 +465,7 @@ fn validate_pointer_bytes(bytes: &[u8]) -> Result<Value, String> {
             .bytes()
             .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
     {
-        return Err("Agent pointer generation 目錄不合法".into());
+        return Err("Agent pointer generation 目录不合法".into());
     }
     if canonical_json_bytes(&value)? != bytes {
         return Err("Agent pointer 不是 canonical JSON".into());
@@ -556,7 +556,7 @@ pub fn activate_product_agent_generation(
     let embedded_contract =
         fs::read(&paths.embedded_contract).map_err(|error| error.to_string())?;
     if embedded_contract != embedded_contract_bytes {
-        return Err("打包的 Agent setup contract 與 native embedded contract 不一致".into());
+        return Err("打包的 Agent setup contract 与 native embedded contract 不一致".into());
     }
     let file_paths = [
         &paths.embedded_contract,
@@ -603,7 +603,7 @@ pub fn activate_product_agent_generation(
     });
     let manifest_bytes = canonical_json_bytes(&manifest)?;
     if manifest_bytes.len() as u64 > PRODUCT_AGENT_MAX_MANIFEST_BYTES {
-        return Err("Agent generation manifest 超過上限".into());
+        return Err("Agent generation manifest 超过上限".into());
     }
     let manifest_sha256 = sha256_bytes(&manifest_bytes);
     let state_root = ensure_generation_state_root(state_root)?;
@@ -615,7 +615,7 @@ pub fn activate_product_agent_generation(
             .ok_or("Agent generation state 缺少 user-data parent")?,
         &personal_visual,
     )? {
-        return Err("Agent personalVisual 必須位於同一個 user-data root".into());
+        return Err("Agent personalVisual 必须位于同一个 user-data root".into());
     }
     let generations = state_root.join("generations");
     let mut generation_directory_name = None;
@@ -694,7 +694,7 @@ pub fn activate_product_agent_generation(
         PRODUCT_AGENT_MAX_POINTER_BYTES,
         "Agent active pointer",
     )?
-    .ok_or("Agent active pointer 寫入後消失")?;
+    .ok_or("Agent active pointer 写入后消失")?;
     if sha256_bytes(&readback) != pointer_identity {
         return Err("Agent active pointer readback 不一致".into());
     }
@@ -714,9 +714,9 @@ pub fn rollback_product_agent_generation(
         PRODUCT_AGENT_MAX_POINTER_BYTES,
         "Agent active pointer",
     )?
-    .ok_or("Agent active pointer 已消失，拒絕覆蓋可能的新狀態")?;
+    .ok_or("Agent active pointer 已消失，拒绝覆盖可能的新状态")?;
     if sha256_bytes(&current) != activation.pointer_identity {
-        return Err("Agent active pointer 已被其他操作改變，拒絕 stale rollback".into());
+        return Err("Agent active pointer 已被其他操作改变，拒绝 stale rollback".into());
     }
     match activation.previous_pointer.as_ref() {
         Some(previous) => {
@@ -784,7 +784,7 @@ mod tests {
         ] {
             assert!(selected_agent_workspace(Some(&path))
                 .unwrap_err()
-                .contains("未變更 AI 設定"));
+                .contains("未变更 AI 设置"));
         }
         assert!(!missing.exists());
     }
@@ -833,7 +833,7 @@ mod tests {
     #[test]
     fn codex_text_and_argument_array_follow_each_explicit_workspace() {
         let root = OwnedDirectory::new();
-        for name in ["旅行 空格 & $work", "Hao's 工作區 (二)"] {
+        for name in ["旅行 空格 & $work", "Hao's 工作区 (二)"] {
             let selected = selected_agent_workspace(Some(&root.child(name)))
                 .unwrap()
                 .unwrap();
@@ -857,7 +857,7 @@ mod tests {
     #[test]
     fn claude_json_and_powershell_text_preserve_unicode_apostrophe_and_trailing_slash() {
         let root = OwnedDirectory::new();
-        let selected = selected_agent_workspace(Some(&root.child("Hao's 工作區 & $tools")))
+        let selected = selected_agent_workspace(Some(&root.child("Hao's 工作区 & $tools")))
             .unwrap()
             .unwrap();
         let result = invocation("claude", &selected);
@@ -1065,12 +1065,12 @@ mod tests {
     #[cfg(windows)]
     fn windows_verbatim_drive_and_unc_normalization_preserve_namespace() {
         assert_eq!(
-            interoperable_canonical_path(Path::new(r"\\?\D:\工作 空間")).unwrap(),
-            PathBuf::from(r"D:\工作 空間")
+            interoperable_canonical_path(Path::new(r"\\?\D:\工作 空间")).unwrap(),
+            PathBuf::from(r"D:\工作 空间")
         );
         assert_eq!(
-            interoperable_canonical_path(Path::new(r"\\?\UNC\server\share\工作 空間")).unwrap(),
-            PathBuf::from(r"\\server\share\工作 空間")
+            interoperable_canonical_path(Path::new(r"\\?\UNC\server\share\工作 空间")).unwrap(),
+            PathBuf::from(r"\\server\share\工作 空间")
         );
         assert!(
             interoperable_canonical_path(Path::new(r"\\?\GLOBALROOT\Device\HarddiskVolume1"))

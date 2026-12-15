@@ -141,7 +141,7 @@ pub fn public_status(raw: &Value) -> Value {
     }
     json!({"schema":"editkin.desktop-audio-status/v1","ownerId":raw["ownerId"],"sequence":s["sequence"],
         "generation":s["generation"],"ready":s["ready"],"failed":s["failed"],"closing":s["closing"],
-        "error":if s["failed"]==true{json!("原生音訊工作階段失敗；請停止後重試")}else{Value::Null},"playback":playback})
+        "error":if s["failed"]==true{json!("原生音频工作阶段失败；请停止后重试")}else{Value::Null},"playback":playback})
 }
 fn no_link(path: &Path) -> Result<(), String> {
     let meta = fs::symlink_metadata(path).map_err(|e| e.to_string())?;

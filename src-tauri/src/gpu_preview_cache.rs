@@ -148,7 +148,7 @@ impl PreviewCache {
     ) -> Result<u64, String> {
         self.sweep();
         if self.groups.len() >= MAX_GROUPS {
-            return Err("預覽快取仍被占用，已停止新增暫存檔。請關閉占用檔案的程式後重試。".into());
+            return Err("预览缓存仍被占用，已停止添加暂存盘。请关闭占用文件的程序后重试。".into());
         }
         let root = self.ensure_root(base)?;
         let id = self

@@ -22,14 +22,14 @@ pub fn read_event(reader: &mut impl BufRead) -> Result<Option<Value>, String> {
         return Ok(None);
     }
     if count > MAX_EVENT_BYTES {
-        return Err("原生音訊事件超過 1 MiB 限制".into());
+        return Err("原生音频事件超过 1 MiB 限制".into());
     }
     if bytes.last() != Some(&b'\n') {
-        return Err("原生音訊事件在完整回應前中斷".into());
+        return Err("原生音频事件在完整回应前中断".into());
     }
     serde_json::from_slice(&bytes)
         .map(Some)
-        .map_err(|error| format!("原生音訊事件 JSON 無效：{error}"))
+        .map_err(|error| format!("原生音频事件 JSON 无效：{error}"))
 }
 
 pub struct EventMailbox {
@@ -69,18 +69,18 @@ impl EventMailbox {
             .get("timelineSeconds")
             .and_then(Value::as_f64)
             .filter(|value| value.is_finite() && *value >= 0.0)
-            .ok_or("原生音訊時鐘不合法")?;
-        let mut state = self.state.lock().map_err(|_| "原生音訊時鐘狀態失效")?;
+            .ok_or("原生音频时钟不合法")?;
+        let mut state = self.state.lock().map_err(|_| "原生音频时钟状态失效")?;
         if let Some((previous, _)) = state.latest.as_ref() {
             let previous = previous.as_ref().map_err(Clone::clone)?;
             if previous.get("event").and_then(Value::as_str) == Some("ended") {
-                return Err("原生音訊結束後收到多餘事件".into());
+                return Err("原生音频结束后收到多余事件".into());
             }
             if previous["timelineSeconds"]
                 .as_f64()
                 .is_some_and(|value| next + 1e-9 < value)
             {
-                return Err("原生音訊時鐘倒退".into());
+                return Err("原生音频时钟倒退".into());
             }
         }
         if let Some(mut clock) = state.clock.clone() {
@@ -110,7 +110,7 @@ impl EventMailbox {
     pub fn snapshot(&self) -> Result<Option<Value>, String> {
         self.state
             .lock()
-            .map_err(|_| "原生音訊時鐘狀態失效".to_string())?
+            .map_err(|_| "原生音频时钟状态失效".to_string())?
             .latest
             .as_ref()
             .map(|(result, _)| result.clone())
@@ -120,12 +120,12 @@ impl EventMailbox {
     /// full mix/PCM provenance on every frame. Production uses hardware capture
     /// age and QPC correlation, not time spent waiting in the event pipe.
     pub fn clock_sample(&self) -> Result<ClockSample, String> {
-        let mut state = self.state.lock().map_err(|_| "原生音訊時鐘狀態失效")?;
-        let (event, received) = state.latest.as_ref().ok_or("原生音訊尚未提供時鐘")?;
+        let mut state = self.state.lock().map_err(|_| "原生音频时钟状态失效")?;
+        let (event, received) = state.latest.as_ref().ok_or("原生音频尚未提供时钟")?;
         let event = event.as_ref().map_err(Clone::clone)?;
         let raw = event["timelineSeconds"]
             .as_f64()
-            .ok_or("原生音訊時鐘不合法")?;
+            .ok_or("原生音频时钟不合法")?;
         let ended = event["event"] == "ended";
         let arrival_age = received.elapsed();
         let (seconds, age) = if let Some(clock) = state.clock.as_mut() {

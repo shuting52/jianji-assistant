@@ -64,9 +64,9 @@ pub struct Failure {
 
 impl std::fmt::Display for Failure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "素材預覽失敗（{:?}）：{}", self.kind, self.detail)?;
+        write!(f, "素材预览失败（{:?}）：{}", self.kind, self.detail)?;
         if !self.cleanup_confirmed {
-            write!(f, "；無法確認工作已清理，已停止接受新預覽，請重新開啟程式")?;
+            write!(f, "；无法确认工作已清理，已停止接受新预览，请重新打开程序")?;
         }
         Ok(())
     }
@@ -128,7 +128,7 @@ fn read_bounded(mut pipe: Box<dyn Read + Send>, limit: usize, overflow: FailureK
                 if count > limit.saturating_sub(bytes.len()) {
                     return Err((
                         overflow,
-                        format!("預覽回應超過 {limit} bytes；不接受截斷回應"),
+                        format!("预览回应超过 {limit} bytes；不接受截断回应"),
                     ));
                 }
                 bytes.extend_from_slice(&chunk[..count]);
@@ -163,7 +163,7 @@ fn bounded_diagnostic(text: &str) -> String {
     while !text.is_char_boundary(end) {
         end -= 1;
     }
-    format!("{}…（診斷已截短）", &text[..end])
+    format!("{}…（诊断已截短）", &text[..end])
 }
 
 fn exit_diagnostic(stdout: Option<&[u8]>, stderr: Option<&[u8]>) -> Option<String> {
@@ -209,21 +209,21 @@ pub fn run(
     {
         return Err(before_spawn(
             FailureKind::InvalidLimits,
-            "預覽工作限制必須大於零".into(),
+            "预览工作限制必须大于零".into(),
         ));
     }
     if input.len() > limits.max_input {
         return Err(before_spawn(
             FailureKind::InputLimit,
             format!(
-                "預覽請求 {} bytes 超過 {} bytes，請縮短素材 ID 或路徑",
+                "预览请求 {} bytes 超过 {} bytes，请缩短素材 ID 或路径",
                 input.len(),
                 limits.max_input
             ),
         ));
     }
     if cancel.load(Ordering::Acquire) {
-        return Err(before_spawn(FailureKind::Canceled, "預覽已取消".into()));
+        return Err(before_spawn(FailureKind::Canceled, "预览已取消".into()));
     }
     let started = Instant::now();
     let spawned = preview_process_platform::spawn(executable, args)
@@ -279,10 +279,10 @@ pub fn run(
     loop {
         observed.collect(&receiver);
         if cancel.load(Ordering::Acquire) {
-            observed.fail(FailureKind::Canceled, "預覽已取消".into());
+            observed.fail(FailureKind::Canceled, "预览已取消".into());
         }
         if started.elapsed() >= limits.execution {
-            observed.fail(FailureKind::Timeout, "預覽執行逾時，請稍候重試".into());
+            observed.fail(FailureKind::Timeout, "预览运行超时，请稍候重试".into());
         }
         if observed.failure.is_some() {
             break;
@@ -292,12 +292,12 @@ pub fn run(
                 // Check again after the observation, not just before it: a
                 // result first observed beyond the deadline is still late.
                 if started.elapsed() >= limits.execution {
-                    observed.fail(FailureKind::Timeout, "預覽完成回應超過執行期限".into());
+                    observed.fail(FailureKind::Timeout, "预览完成回应超过运行期限".into());
                     break;
                 }
                 exit_code = Some(code);
                 if code != 0 {
-                    observed.fail(FailureKind::Exit, format!("預覽程序退出碼 {code}"));
+                    observed.fail(FailureKind::Exit, format!("预览进程退出码 {code}"));
                 }
                 break;
             }
@@ -344,7 +344,7 @@ pub fn run(
         leader_exited && tree_empty && workers_finished && cleanup_error.is_none();
     for worker in workers {
         if worker.is_finished() && worker.join().is_err() {
-            observed.fail(FailureKind::OutputIo, "預覽 I/O 工作異常結束".into());
+            observed.fail(FailureKind::OutputIo, "预览 I/O 工作异常结束".into());
         }
         // A still-blocked worker is detached only on explicit cleanup failure.
         // Caller MUST poison admission; never join indefinitely on the UI path.
@@ -358,12 +358,12 @@ pub fn run(
             .unwrap_or_default();
         return Err(Failure { kind: FailureKind::CleanupIncomplete,
             detail: format!("{primary}{}; leader_exited={leader_exited}, tree_empty={tree_empty}, io_complete={workers_finished}",
-                cleanup_error.unwrap_or_else(|| "清理期限內未確認全部工作結束".into())),
+                cleanup_error.unwrap_or_else(|| "清理期限内未确认全部工作结束".into())),
             cleanup_confirmed: false, pid: Some(pid) });
     }
     // Cancellation can arrive during cleanup; never publish that stale result.
     if cancel.load(Ordering::Acquire) {
-        observed.fail(FailureKind::Canceled, "預覽已取消".into());
+        observed.fail(FailureKind::Canceled, "预览已取消".into());
     }
     if let Some((kind, mut detail)) = observed.failure {
         if kind == FailureKind::Exit {
@@ -395,7 +395,7 @@ pub fn run(
         }),
         _ => Err(Failure {
             kind: FailureKind::OutputIo,
-            detail: "預覽回應或 I/O 結束狀態不完整".into(),
+            detail: "预览回应或 I/O 结束状态不完整".into(),
             cleanup_confirmed,
             pid: Some(pid),
         }),
@@ -404,23 +404,23 @@ pub fn run(
 
 pub fn parse_service_response(output: Output) -> Result<Value, String> {
     if output.exit_code != 0 {
-        return Err(format!("素材預覽程序退出碼 {}", output.exit_code));
+        return Err(format!("素材预览进程退出码 {}", output.exit_code));
     }
     let envelope: Value = serde_json::from_slice(&output.stdout)
-        .map_err(|error| format!("素材預覽回應無法解析：{error}"))?;
+        .map_err(|error| format!("素材预览回应无法解析：{error}"))?;
     if envelope.get("ok").and_then(Value::as_bool) != Some(true) {
         return Err(bounded_diagnostic(
             envelope
                 .get("error")
                 .and_then(Value::as_str)
-                .unwrap_or("素材預覽 service 失敗"),
+                .unwrap_or("素材预览 service 失败"),
         ));
     }
     envelope
         .get("result")
         .filter(|value| value.is_object())
         .cloned()
-        .ok_or_else(|| "素材預覽 service 缺少有效 result".into())
+        .ok_or_else(|| "素材预览 service 缺少有效 result".into())
 }
 
 #[cfg(test)]
@@ -451,9 +451,9 @@ mod tests {
 
     #[test]
     fn diagnostic_budget_does_not_split_utf8() {
-        let long = "素材錯誤".repeat(2000);
+        let long = "素材错误".repeat(2000);
         let shortened = bounded_diagnostic(&long);
         assert!(shortened.len() < 4200);
-        assert!(shortened.ends_with("（診斷已截短）"));
+        assert!(shortened.ends_with("（诊断已截短）"));
     }
 }

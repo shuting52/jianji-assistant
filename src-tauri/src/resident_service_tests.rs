@@ -53,8 +53,8 @@ impl Drop for Fixture {
 #[test]
 fn reuse_errors_and_stderr_preserve_one_worker() {
     let f=Fixture::new(); let host=ResidentService::default();
-    let first=f.request(&host,"echo",json!({"value":"繁體中文"})).unwrap();
-    assert_eq!(first["result"]["value"],"繁體中文");
+    let first=f.request(&host,"echo",json!({"value":"繁体中文"})).unwrap();
+    assert_eq!(first["result"]["value"],"繁体中文");
     assert_eq!(f.request(&host,"error",json!({})).unwrap()["ok"],false);
     let next=f.request(&host,"stderr",json!({"value":42})).unwrap();
     assert_eq!(first["result"]["pid"],next["result"]["pid"]);
