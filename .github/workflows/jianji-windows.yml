@@ -60,9 +60,7 @@ jobs:
           Copy-Item "$($ff.FullName)/bin/ffmpeg.exe" vendor/ffmpeg/ffmpeg.exe
           Copy-Item "$($ff.FullName)/bin/ffprobe.exe" vendor/ffmpeg/ffprobe.exe
           Copy-Item "$($ff.FullName)/LICENSE" vendor/ffmpeg/FFMPEG-LICENSE.txt
-          $rel = Invoke-RestMethod "https://api.github.com/repos/ggml-org/whisper.cpp/releases/latest"
-          $asset = $rel.assets | Where-Object { $_.name -eq "whisper-bin-x64.zip" } | Select-Object -First 1
-          Invoke-WebRequest $asset.browser_download_url -OutFile whisper.zip
+          Invoke-WebRequest "https://github.com/ggml-org/whisper.cpp/releases/download/v1.8.2/whisper-bin-x64.zip" -OutFile whisper.zip
           Expand-Archive whisper.zip -DestinationPath whisper-tmp
           Get-ChildItem whisper-tmp -Recurse -Include *.exe,*.dll | ForEach-Object { Copy-Item $_.FullName "vendor/whisper/$($_.Name)" }
           Invoke-WebRequest "https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/LICENSE" -OutFile vendor/whisper/WHISPER-LICENSE.txt
